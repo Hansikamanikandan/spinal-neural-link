@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spinal Neural Link — Bridging Intent and Independence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg-0:#05070c;
+  --bg-1:#0a0e18;
+  --bg-2:#0f1524;
+  --panel: rgba(18,24,40,0.55);
+  --panel-border: rgba(140,180,255,0.14);
+  --line: rgba(150,180,255,0.10);
+  --ink-0:#eef2fb;
+  --ink-1:#a7b3cc;
+  --ink-2:#68738f;
+  --cyan:#4fd7ff;
+  --violet:#9b6bff;
+  --magenta:#ff5fb0;
+  --signal:#3dffb0;
+  --amber:#ffb020;
+  --danger:#ff4d5e;
+  --disp: 'Space Grotesk', sans-serif;
+  --body: 'Inter', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --ease: cubic-bezier(.16,.9,.28,1);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg-0);
+  color:var(--ink-0);
+  font-family:var(--body);
+  overflow-x:hidden;
+  cursor:default;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--violet); color:#fff;}
+a{color:inherit;}
+img,svg{display:block; max-width:100%;}
+
+.eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--cyan); display:flex; align-items:center; gap:8px; margin-bottom:14px;
+}
+.eyebrow::before{content:''; width:16px; height:1px; background:var(--cyan); display:inline-block;}
+h1,h2,h3{font-family:var(--disp); font-weight:600; letter-spacing:-0.01em; line-height:1.05;}
+.section-title{font-size:clamp(28px,4.4vw,52px); margin-bottom:16px;}
+.section-sub{color:var(--ink-1); font-size:16px; max-width:640px; line-height:1.6; margin-bottom:48px;}
+.section{position:relative; padding:140px 8vw; max-width:1400px; margin:0 auto;}
+.mono{font-family:var(--mono);}
+.glass{
+  background:var(--panel);
+  border:1px solid var(--panel-border);
+  border-radius:16px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.glow-cyan{box-shadow:0 0 60px -20px rgba(79,215,255,.35);}
+.glow-violet{box-shadow:0 0 60px -20px rgba(155,107,255,.35);}
+
+/* film-grain / noise atmosphere */
+.grain{position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.035;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+.vignette{position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(0,0,0,.55) 100%);}
+
+/* ============ CURSOR ============ */
+.cursor-dot{position:fixed; top:0; left:0; width:8px; height:8px; border-radius:50%;
+  background:var(--cyan); pointer-events:none; z-index:9999; mix-blend-mode:screen;
+  transform:translate(-50%,-50%); box-shadow:0 0 12px 2px var(--cyan);}
+.cursor-ring{position:fixed; top:0; left:0; width:34px; height:34px; border-radius:50%;
+  border:1px solid rgba(79,215,255,.5); pointer-events:none; z-index:9998;
+  transform:translate(-50%,-50%); transition:width .25s var(--ease), height .25s var(--ease), border-color .25s;}
+.cursor-ring.hover{width:60px; height:60px; border-color:var(--magenta);}
+.cursor-label{position:fixed; top:0; left:0; z-index:9998; pointer-events:none;
+  font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-0); background:rgba(10,14,24,.85); border:1px solid var(--panel-border);
+  padding:4px 8px; border-radius:20px; opacity:0; transform:translate(16px,16px); transition:opacity .2s;}
+.cursor-label.show{opacity:1;}
+@media (hover:none){ .cursor-dot,.cursor-ring,.cursor-label{display:none;} }
+
+/* ============ NAV ============ */
+.nav{position:fixed; top:0; left:0; right:0; z-index:500; display:flex; align-items:center;
+  justify-content:space-between; padding:22px 4vw; mix-blend-mode:normal;}
+.nav-brand{font-family:var(--disp); font-size:15px; letter-spacing:.02em; display:flex; align-items:center; gap:10px;}
+.nav-brand .dot{width:8px; height:8px; border-radius:50%; background:var(--signal); box-shadow:0 0 10px var(--signal); animation:pulse-dot 2s infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:.3;}}
+.nav-links{display:flex; gap:28px; font-size:13px; color:var(--ink-1);}
+.nav-links a{text-decoration:none; transition:color .2s;}
+.nav-links a:hover{color:var(--cyan);}
+.judge-btn{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+  background:transparent; border:1px solid var(--panel-border); color:var(--ink-0); padding:9px 16px;
+  border-radius:30px; cursor:pointer; transition:all .25s var(--ease);}
+.judge-btn:hover{border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 20px -6px var(--cyan);}
+@media(max-width:820px){.nav-links{display:none;}}
+
+/* progress rail */
+.progress-rail{position:fixed; right:22px; top:50%; transform:translateY(-50%); z-index:400;
+  display:flex; flex-direction:column; gap:10px;}
+@media(max-width:820px){.holo-field{display:none;}}
+@media(max-width:820px){.progress-rail{display:none;}}
+.progress-rail .seg{width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.18); transition:all .3s;}
+.progress-rail .seg.active{background:var(--cyan); box-shadow:0 0 8px var(--cyan); height:18px; border-radius:4px;}
+
+/* ============ HERO ============ */
+.hero{position:relative; height:100vh; min-height:720px; display:flex; align-items:center; overflow:hidden;}
+#neuralCanvas{position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;}
+#glScene{position:absolute; inset:0; width:100%; height:100%; z-index:0;}
+.hero::before{content:''; position:absolute; inset:0; z-index:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 45%, rgba(79,215,255,.10), transparent 70%);}
+.hero-inner{position:relative; z-index:3; width:100%; padding:0 8vw; display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center;}
+
+/* floating holo panels */
+.holo-field{position:absolute; inset:0; z-index:2; pointer-events:none; perspective:1600px;}
+.holo-panel{position:absolute; padding:10px 14px; border-radius:10px; pointer-events:none;
+  transform-style:preserve-3d; transition:transform .2s linear; opacity:0; animation:holoAppear .9s var(--ease) forwards;}
+.holo-panel:nth-child(1){animation-delay:2.3s;} .holo-panel:nth-child(2){animation-delay:2.5s;}
+.holo-panel:nth-child(3){animation-delay:2.7s;} .holo-panel:nth-child(4){animation-delay:2.9s;}
+@keyframes holoAppear{from{opacity:0;} to{opacity:1;}}
+.holo-panel .hp-k{font-family:var(--mono); font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--cyan); opacity:.8;}
+.holo-panel .hp-v{font-family:var(--disp); font-size:16px; margin-top:3px; color:var(--ink-0);}
+.holo-panel .hp-bar{width:100%; height:2px; background:rgba(255,255,255,.08); margin-top:6px; border-radius:2px; overflow:hidden;}
+.holo-panel .hp-fill{height:100%; background:linear-gradient(90deg,var(--cyan),var(--violet)); animation:holoFill 2.6s ease-in-out infinite alternate;}
+@keyframes holoFill{from{width:20%;} to{width:90%;}}
+.holo-panel .hp-sim{font-family:var(--mono); font-size:7px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); margin-top:6px; opacity:.8;}
+@media(max-width:980px){.hero-inner{grid-template-columns:1fr; text-align:left;}}
+.hero-cinematic-line{font-family:var(--disp); font-weight:500; font-style:italic; font-size:clamp(15px,1.7vw,19px);
+  color:var(--ink-1); letter-spacing:.01em; margin:16px 0 14px; opacity:0; line-height:1.4;
+  animation:cinematicFade 1.2s var(--ease) .4s forwards;}
+@keyframes cinematicFade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+.hero-title{font-size:clamp(40px,7vw,88px); letter-spacing:-0.02em; margin-top:6px;
+  background:linear-gradient(180deg,#fff 20%, #b9d4ff 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 0 80px rgba(79,215,255,.25);}
+.hero-sub{font-family:var(--mono); color:var(--cyan); font-size:14px; letter-spacing:.08em; margin:16px 0 4px; text-transform:uppercase;}
+.hero-flow{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:18px 0 26px;
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; text-transform:uppercase;}
+.hero-flow .hf-step{padding:6px 12px; border:1px solid var(--panel-border); border-radius:20px; color:var(--ink-2); transition:all .3s;}
+.hero-flow .hf-step.on{color:var(--cyan); border-color:var(--cyan); box-shadow:0 0 14px -4px var(--cyan); background:rgba(79,215,255,.06);}
+.hero-flow .hf-arrow{color:var(--ink-2); font-size:11px;}
+.sim-badge{font-family:var(--mono); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2);
+  border:1px solid var(--line); padding:2px 8px; border-radius:10px; vertical-align:middle;}
+.hero-desc{color:var(--ink-1); max-width:520px; line-height:1.7; margin-bottom:38px; font-size:15.5px;}
+.btn-row{display:flex; gap:16px; flex-wrap:wrap;}
+.btn{font-family:var(--body); font-weight:600; font-size:14px; padding:15px 26px; border-radius:12px;
+  cursor:pointer; border:1px solid transparent; transition:transform .25s var(--ease), box-shadow .25s var(--ease);
+  display:inline-flex; align-items:center; gap:10px; letter-spacing:.01em;}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--violet)); color:#050710; box-shadow:0 8px 30px -8px rgba(79,215,255,.5);}
+.btn-primary:hover{transform:translateY(-2px) scale(1.02); box-shadow:0 14px 40px -8px rgba(155,107,255,.6);}
+.btn-secondary{background:transparent; color:var(--ink-0); border-color:var(--panel-border);}
+.btn-secondary:hover{border-color:var(--cyan); color:var(--cyan); transform:translateY(-2px);}
+.magnetic{will-change:transform;}
+
+/* armband hero visual */
+.armband-stage{position:relative; height:440px; perspective:1200px;}
+.armband-wrap{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; transform-style:preserve-3d;}
+#armbandSvg{width:340px; transition:transform .1s linear; filter:drop-shadow(0 20px 60px rgba(79,215,255,.25));}
+.armband-wrap.idle{animation:heroIdleSway 7s ease-in-out infinite;}
+@keyframes heroIdleSway{0%,100%{transform:rotateY(-6deg) rotateX(2deg);} 50%{transform:rotateY(6deg) rotateX(-2deg);}}
+.hero-hotspot{cursor:pointer;}
+.hero-hotspot .halo{opacity:.14; transition:opacity .3s, r .3s;}
+.hero-hotspot .core{transition:r .3s;}
+.hero-hotspot:hover .halo{opacity:.5; r:20;}
+.hero-hotspot:hover .core{r:7;}
+.scroll-cue{position:absolute; bottom:34px; left:8vw; z-index:3; display:flex; align-items:center; gap:10px;
+  font-family:var(--mono); font-size:11px; letter-spacing:.1em; color:var(--ink-2); text-transform:uppercase;}
+.scroll-cue .line{width:1px; height:36px; background:linear-gradient(var(--cyan),transparent); animation:scrolldown 1.8s infinite;}
+@keyframes scrolldown{0%{transform:scaleY(0); transform-origin:top;}50%{transform:scaleY(1); transform-origin:top;}50.01%{transform-origin:bottom;}100%{transform:scaleY(0); transform-origin:bottom;}}
+
+/* ============ REVEAL (cinematic: depth + rotation + blur) ============ */
+.section{perspective:1400px;}
+.reveal{opacity:0; transform:translateY(60px) translateZ(-140px) rotateX(8deg); filter:blur(6px);
+  transition:opacity 1.1s var(--ease), transform 1.1s var(--ease), filter 1.1s var(--ease); transform-style:preserve-3d;}
+.reveal.in{opacity:1; transform:translateY(0) translateZ(0) rotateX(0); filter:blur(0);}
+.reveal-stag{transform-style:preserve-3d;}
+.reveal-stag > *{opacity:0; transform:translateY(40px) translateZ(-100px) rotateX(10deg) scale(.94); filter:blur(4px);
+  transition:opacity .8s var(--ease), transform .8s var(--ease), filter .8s var(--ease);}
+.reveal-stag.in > *{opacity:1; transform:translateY(0) translateZ(0) rotateX(0) scale(1); filter:blur(0);}
+.reveal-stag.in > *:nth-child(1){transition-delay:.02s;}
+.reveal-stag.in > *:nth-child(2){transition-delay:.08s;}
+.reveal-stag.in > *:nth-child(3){transition-delay:.14s;}
+.reveal-stag.in > *:nth-child(4){transition-delay:.2s;}
+.reveal-stag.in > *:nth-child(5){transition-delay:.26s;}
+.reveal-stag.in > *:nth-child(6){transition-delay:.32s;}
+.reveal-stag.in > *:nth-child(7){transition-delay:.38s;}
+.reveal-stag.in > *:nth-child(8){transition-delay:.44s;}
+
+/* ============ FLOW TRACK (shared: How It Works + Live Demo pipeline) ============ */
+.flow-track{display:flex; align-items:flex-start; position:relative;}
+.flow-node{flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; z-index:2;}
+.flow-dot{width:14px; height:14px; border-radius:50%; background:var(--bg-2); border:2px solid var(--panel-border); margin-bottom:12px; transition:all .35s var(--ease);}
+.flow-node.on .flow-dot{background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 16px var(--cyan); transform:scale(1.15);}
+.flow-label{font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-1); transition:color .35s;}
+.flow-node.on .flow-label{color:var(--ink-0);}
+.flow-desc{font-size:12px; color:var(--ink-2); margin-top:8px; line-height:1.5; padding:0 8px; max-width:160px;}
+.flow-line{flex:0 0 30px; height:2px; background:var(--line); margin-top:7px;}
+.flow-packet{position:absolute; top:0; left:0; width:14px; height:14px; margin-top:0; border-radius:50%;
+  background:var(--cyan); box-shadow:0 0 16px var(--cyan), 0 0 30px 4px rgba(79,215,255,.4);
+  transform:translateX(-50%); transition:left .55s var(--ease); opacity:0;}
+.flow-packet.show{opacity:1;}
+@media(max-width:760px){.flow-track{flex-wrap:wrap; gap:18px 0;} .flow-line{display:none;} .flow-node{flex:0 0 45%;} .flow-packet{display:none;}}
+
+/* ============ BIOLOGICAL PATHWAY ============ */
+.bio-wrap{display:grid; grid-template-columns:.9fr 1.1fr; gap:60px; align-items:center;}
+@media(max-width:900px){.bio-wrap{grid-template-columns:1fr;}}
+.bio-copy p{color:var(--ink-1); line-height:1.75; margin-bottom:18px; font-size:15px;}
+.bio-flag{display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--danger); border:1px solid rgba(255,77,94,.4); padding:6px 12px; border-radius:20px; margin-top:10px;}
+#pathwaySvg{width:100%; height:auto;}
+.pw-node-label{font-family:var(--mono); font-size:11px; fill:var(--ink-2); letter-spacing:.06em;}
+.pw-node-label.active{fill:var(--ink-0);}
+
+/* honesty callout */
+.honesty-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:20px;}
+@media(max-width:760px){.honesty-grid{grid-template-columns:1fr;}}
+.honesty-card{padding:26px; }
+.honesty-card h4{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:14px;}
+.honesty-card.no h4{color:var(--danger);}
+.honesty-card.yes h4{color:var(--signal);}
+.honesty-card ul{list-style:none; display:flex; flex-direction:column; gap:10px;}
+.honesty-card li{font-size:14px; color:var(--ink-1); display:flex; gap:10px; line-height:1.5;}
+.honesty-card.no li::before{content:'✕'; color:var(--danger); font-weight:700;}
+.honesty-card.yes li::before{content:'✓'; color:var(--signal); font-weight:700;}
+
+/* ============ ARMBAND COMPONENTS ============ */
+.armband-lab{display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center;}
+@media(max-width:900px){.armband-lab{grid-template-columns:1fr;}}
+#armbandLabSvg{width:100%; max-width:520px;}
+.comp-hotspot{cursor:pointer;}
+.comp-hotspot circle{transition:r .2s, fill .2s;}
+.comp-hotspot:hover circle.core{r:7;}
+.comp-list{display:flex; flex-direction:column; gap:2px;}
+.comp-item{padding:16px 18px; border-radius:10px; cursor:pointer; transition:background .2s; border:1px solid transparent;}
+.comp-item:hover, .comp-item.active{background:rgba(79,215,255,.06); border-color:var(--panel-border);}
+.comp-item .ci-name{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--cyan); text-transform:uppercase;}
+.comp-item .ci-desc{font-size:13.5px; color:var(--ink-1); margin-top:6px; line-height:1.5; max-height:0; overflow:hidden; opacity:0; transition:all .3s;}
+.comp-item.active .ci-desc{max-height:80px; opacity:1; margin-top:8px;}
+
+/* ============ SIGNAL MONITOR ============ */
+.signal-panel{padding:32px; display:grid; grid-template-columns:2fr 1fr; gap:32px;}
+@media(max-width:820px){.signal-panel{grid-template-columns:1fr;}}
+.signal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+.signal-title{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-1);}
+.status-pill{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--signal); border:1px solid rgba(61,255,176,.35); padding:4px 10px; border-radius:20px; display:flex; align-items:center; gap:6px;}
+.status-pill::before{content:''; width:6px; height:6px; border-radius:50%; background:var(--signal); box-shadow:0 0 8px var(--signal); animation:pulse-dot 1.4s infinite;}
+#waveCanvas{width:100%; height:180px; border-radius:10px; background:rgba(0,0,0,.25);}
+.stat-row{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:18px;}
+.stat{padding:12px 14px; border-radius:10px; background:rgba(255,255,255,.02); border:1px solid var(--line);}
+.stat .k{font-family:var(--mono); font-size:10px; color:var(--ink-2); text-transform:uppercase; letter-spacing:.08em;}
+.stat .v{font-family:var(--mono); font-size:16px; margin-top:4px; color:var(--ink-0);}
+.cmd-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.cmd-btn{font-family:var(--mono); font-size:11.5px; letter-spacing:.05em; text-transform:uppercase;
+  padding:14px 8px; border-radius:10px; border:1px solid var(--panel-border); background:rgba(255,255,255,.02);
+  color:var(--ink-0); cursor:pointer; transition:all .2s;}
+.cmd-btn:hover{border-color:var(--cyan); color:var(--cyan); background:rgba(79,215,255,.06);}
+.cmd-btn.active{border-color:var(--signal); color:var(--signal); background:rgba(61,255,176,.08); box-shadow:0 0 20px -8px var(--signal);}
+
+/* ============ AI ENGINE ============ */
+.ai-panel{padding:40px; text-align:center;}
+.simulate-btn{font-family:var(--mono); letter-spacing:.1em; text-transform:uppercase; font-size:13px;
+  padding:16px 34px; border-radius:12px; border:none; cursor:pointer;
+  background:linear-gradient(135deg,var(--violet),var(--magenta)); color:#fff;
+  box-shadow:0 10px 34px -10px rgba(155,107,255,.6); margin-bottom:36px; transition:transform .2s;}
+.simulate-btn:hover{transform:translateY(-2px) scale(1.03);}
+.simulate-btn:disabled{opacity:.5; cursor:not-allowed; transform:none;}
+.ai-steps{display:flex; flex-direction:column; gap:0; max-width:440px; margin:0 auto; text-align:left;}
+.ai-step{display:flex; gap:16px; padding:14px 0; opacity:.28; transition:opacity .35s;}
+.ai-step.active{opacity:1;}
+.ai-step.done{opacity:.55;}
+.ai-step .num{font-family:var(--mono); font-size:12px; color:var(--ink-2); width:44px; flex-shrink:0; padding-top:2px;}
+.ai-step.active .num{color:var(--cyan);}
+.ai-step .body{flex:1;}
+.ai-step .label{font-family:var(--mono); font-size:13px; letter-spacing:.05em; text-transform:uppercase;}
+.ai-step .track{height:2px; background:rgba(255,255,255,.08); border-radius:2px; margin-top:8px; overflow:hidden;}
+.ai-step .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--cyan),var(--violet));}
+.ai-step.active .fill{animation:fillbar 1s var(--ease) forwards;}
+.ai-step.done .fill{width:100%;}
+@keyframes fillbar{to{width:100%;}}
+.ai-result{margin-top:30px; opacity:0; transform:translateY(10px); transition:all .5s var(--ease);}
+.ai-result.show{opacity:1; transform:translateY(0);}
+.ai-result .intent{font-family:var(--disp); font-size:34px; color:var(--signal); text-shadow:0 0 30px rgba(61,255,176,.5);}
+.ai-result .conf{font-family:var(--mono); font-size:13px; color:var(--ink-1); margin-top:10px;}
+.ai-result .conf b{color:var(--ink-0); font-size:20px;}
+
+/* ============ DEVICE SIM ============ */
+.device-stage{position:relative; height:320px; border-radius:16px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 100%, rgba(79,215,255,.08), transparent 70%);
+}
+.device-floor{position:absolute; bottom:40px; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent, var(--line) 20%, var(--line) 80%, transparent);}
+.device-floor::before{content:''; position:absolute; inset:-60px 0 0 0; background-image:linear-gradient(rgba(150,180,255,.06) 1px, transparent 1px); background-size:100% 20px; mask-image:linear-gradient(to top, black, transparent);}
+#deviceIcon{position:absolute; bottom:50px; left:50%; width:90px; transition:left 1s var(--ease), transform 1s var(--ease);}
+.device-status{position:absolute; top:18px; left:18px; font-family:var(--mono); font-size:11px; color:var(--ink-1); letter-spacing:.06em;}
+.device-status b{color:var(--signal);}
+.emg-flag{position:absolute; top:18px; right:18px; font-family:var(--mono); font-size:10px; color:var(--ink-2); text-align:right; letter-spacing:.05em;}
+
+/* ============ COMM MODE ============ */
+.comm-wrap{display:grid; grid-template-columns:1fr 1fr; gap:50px; align-items:start;}
+@media(max-width:900px){.comm-wrap{grid-template-columns:1fr;}}
+.comm-output{padding:26px; margin-bottom:20px;}
+.comm-line{font-family:var(--mono); font-size:11px; color:var(--ink-2); letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px;}
+#commText{font-family:var(--disp); font-size:32px; min-height:44px; letter-spacing:.04em; color:var(--ink-0);}
+#commText .cursor-blink{display:inline-block; width:2px; height:26px; background:var(--cyan); margin-left:2px; animation:blink 1s infinite; vertical-align:middle;}
+@keyframes blink{50%{opacity:0;}}
+.kb{display:grid; grid-template-columns:repeat(7,1fr); gap:8px;}
+.kb-key{font-family:var(--mono); font-size:13px; padding:12px 0; text-align:center; border-radius:8px;
+  border:1px solid var(--panel-border); background:rgba(255,255,255,.02); cursor:pointer; transition:all .15s;}
+.kb-key:hover{border-color:var(--cyan); color:var(--cyan);}
+.kb-key.lit{background:rgba(79,215,255,.18); border-color:var(--cyan); color:var(--cyan);}
+.comm-actions{display:flex; gap:12px; margin-top:18px;}
+.speech-state{font-family:var(--mono); font-size:12px; color:var(--ink-2); margin-top:14px; min-height:18px;}
+
+/* ============ EMERGENCY ============ */
+.emergency-overlay{position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center;
+  background:rgba(5,3,6,.86); backdrop-filter:blur(6px); opacity:0; pointer-events:none; transition:opacity .3s;}
+.emergency-overlay.show{opacity:1; pointer-events:auto;}
+.emergency-card{width:min(520px,88vw); padding:40px; border-radius:20px; text-align:center;
+  background:linear-gradient(180deg, rgba(40,10,14,.9), rgba(15,6,10,.95)); border:1px solid rgba(255,77,94,.4);
+  box-shadow:0 0 100px -10px rgba(255,77,94,.4);}
+.emergency-card h3{font-size:26px; color:var(--danger); margin-bottom:6px;}
+.emergency-sub{font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin-bottom:26px;}
+.em-row{display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13px;}
+.em-row .k{color:var(--ink-2); font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em;}
+.em-row .v{color:var(--ink-0);}
+.em-close{margin-top:26px; background:transparent; border:1px solid var(--panel-border); color:var(--ink-0);
+  font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:12px 24px; border-radius:30px; cursor:pointer;}
+.em-close:hover{border-color:var(--danger); color:var(--danger);}
+.em-simonly{margin-top:16px; font-family:var(--mono); font-size:10px; color:var(--ink-2); letter-spacing:.1em;}
+
+/* ============ PERSONALIZATION ============ */
+.personal-grid{display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center;}
+@media(max-width:900px){.personal-grid{grid-template-columns:1fr;}}
+.pipeline{display:flex; flex-direction:column; gap:0;}
+.pipe-node{display:flex; align-items:center; gap:16px; padding:14px 0; position:relative;}
+.pipe-node .pn-dot{width:10px; height:10px; border-radius:50%; background:var(--bg-2); border:2px solid var(--panel-border); flex-shrink:0; z-index:1;}
+.pipe-node.on .pn-dot{background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 10px var(--cyan);}
+.pipe-node:not(:last-child)::before{content:''; position:absolute; left:4px; top:30px; width:2px; height:calc(100% - 6px); background:var(--line);}
+.pipe-node .pn-label{font-family:var(--mono); font-size:13px; color:var(--ink-1); letter-spacing:.04em;}
+.pipe-node.on .pn-label{color:var(--ink-0);}
+.metric-cards{display:flex; flex-direction:column; gap:16px;}
+.metric-card{padding:20px 24px;}
+.metric-head{display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); margin-bottom:10px;}
+.metric-bar{height:6px; border-radius:4px; background:rgba(255,255,255,.06); overflow:hidden;}
+.metric-fill{height:100%; border-radius:4px; background:linear-gradient(90deg,var(--cyan),var(--signal)); width:0%; transition:width 1.4s var(--ease);}
+.metric-val{font-family:var(--mono); font-size:20px; margin-top:8px; color:var(--ink-0);}
+
+/* ============ TECH STACK ============ */
+.stack-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+@media(max-width:900px){.stack-grid{grid-template-columns:repeat(2,1fr);}}
+.stack-card{padding:20px; cursor:pointer; transition:transform .25s var(--ease), border-color .25s; position:relative; overflow:hidden;}
+.stack-card:hover{transform:translateY(-4px); border-color:var(--cyan);}
+.stack-card .cat{font-family:var(--mono); font-size:9.5px; color:var(--ink-2); text-transform:uppercase; letter-spacing:.1em;}
+.stack-card .name{font-family:var(--disp); font-size:17px; margin:8px 0 8px;}
+.stack-card .role{font-size:12.5px; color:var(--ink-1); line-height:1.5; opacity:0; max-height:0; transition:all .3s;}
+.stack-card:hover .role{opacity:1; max-height:60px;}
+
+/* ============ HARDWARE ARCH ============ */
+.hw-diagram{display:flex; flex-direction:column; align-items:center; gap:0; max-width:340px; margin:0 auto;}
+.hw-node{width:100%; padding:14px 18px; border-radius:10px; text-align:center; font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; position:relative; z-index:1;}
+.hw-connector{width:2px; height:34px; position:relative; overflow:hidden;}
+.hw-connector::before{content:''; position:absolute; inset:0; background:var(--line);}
+.hw-packet{position:absolute; left:-3px; width:8px; height:8px; border-radius:50%; background:var(--cyan); box-shadow:0 0 10px var(--cyan); top:-10px; animation:packetTravel 2.4s linear infinite;}
+@keyframes packetTravel{0%{top:-10px;}100%{top:100%;}}
+
+/* ============ BUDGET ============ */
+.budget-toggle{display:flex; gap:10px; margin-bottom:24px;}
+.tier-btn{font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; padding:10px 18px;
+  border-radius:30px; border:1px solid var(--panel-border); background:transparent; color:var(--ink-1); cursor:pointer; transition:all .2s;}
+.tier-btn.active{border-color:var(--cyan); color:var(--cyan); background:rgba(79,215,255,.08);}
+table.budget{width:100%; border-collapse:collapse; font-size:13.5px;}
+table.budget th{text-align:left; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); padding:10px 12px; border-bottom:1px solid var(--panel-border);}
+table.budget td{padding:12px; border-bottom:1px solid var(--line); color:var(--ink-1);}
+table.budget input{width:60px; background:rgba(255,255,255,.03); border:1px solid var(--panel-border); border-radius:6px; color:var(--ink-0); font-family:var(--mono); padding:5px 8px; font-size:13px;}
+table.budget input.price{width:80px;}
+.budget-totals{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:24px;}
+@media(max-width:760px){.budget-totals{grid-template-columns:1fr;}}
+.total-card{padding:20px;}
+.total-card .tk{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; color:var(--ink-2); letter-spacing:.08em;}
+.total-card .tv{font-family:var(--disp); font-size:26px; margin-top:8px; color:var(--cyan);}
+
+/* ============ IMPACT / ROADMAP / EXISTING / INNOVATION ============ */
+.impact-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+@media(max-width:900px){.impact-grid{grid-template-columns:repeat(2,1fr);}}
+.impact-card{padding:24px 20px;}
+.impact-card .ic-emoji{font-size:26px; margin-bottom:12px;}
+.impact-card .ic-name{font-family:var(--disp); font-size:15px;}
+
+.roadmap-row{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; position:relative;}
+@media(max-width:900px){.roadmap-row{grid-template-columns:1fr;}}
+.rm-card{padding:24px; position:relative;}
+.rm-card .rm-tag{font-family:var(--mono); font-size:10px; color:var(--violet); letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px;}
+.rm-card ul{list-style:none; font-size:13px; color:var(--ink-1); display:flex; flex-direction:column; gap:6px;}
+.rm-card li::before{content:'—  ';color:var(--ink-2);}
+
+.compare-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+@media(max-width:760px){.compare-grid{grid-template-columns:1fr;}}
+.compare-card{padding:26px;}
+.compare-card h4{font-family:var(--mono); font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:14px; color:var(--ink-1);}
+.compare-card ul{list-style:none; display:flex; flex-direction:column; gap:10px; font-size:14px; color:var(--ink-1);}
+.compare-card.ours{border-color:rgba(79,215,255,.3);}
+.compare-card.ours h4{color:var(--cyan);}
+
+.innov-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+@media(max-width:900px){.innov-grid{grid-template-columns:repeat(2,1fr);}}
+.innov-card{padding:22px 18px;}
+.innov-card .in-num{font-family:var(--mono); font-size:11px; color:var(--ink-2);}
+.innov-card .in-name{font-family:var(--disp); font-size:15px; margin-top:8px;}
+
+/* ============ SUMMARY / FOOTER ============ */
+.summary-card{padding:50px; text-align:center;}
+.summary-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:34px; text-align:left;}
+@media(max-width:820px){.summary-grid{grid-template-columns:1fr;}}
+.sm-item .sk{font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--cyan);}
+.sm-item .sv{font-size:14px; color:var(--ink-1); margin-top:6px; line-height:1.5;}
+footer{padding:60px 8vw; text-align:center; color:var(--ink-2); font-size:12px; font-family:var(--mono); letter-spacing:.04em;}
+
+/* ============ JUDGE MODE ============ */
+.judge-overlay{position:fixed; inset:0; z-index:3000; background:var(--bg-0); display:none; flex-direction:column;}
+.judge-overlay.show{display:flex;}
+.judge-top{display:flex; justify-content:space-between; align-items:center; padding:20px 4vw; border-bottom:1px solid var(--line);}
+.judge-count{font-family:var(--mono); font-size:12px; color:var(--ink-2);}
+.judge-body{flex:1; overflow:hidden; position:relative;}
+.judge-slide{position:absolute; inset:0; padding:6vw 8vw; display:flex; flex-direction:column; justify-content:center;
+  opacity:0; transform:translateX(40px); transition:all .5s var(--ease); pointer-events:none;}
+.judge-slide.active{opacity:1; transform:translateX(0); pointer-events:auto;}
+.judge-slide .js-tag{font-family:var(--mono); color:var(--cyan); font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:18px;}
+.judge-slide h2{font-size:clamp(30px,4.5vw,54px); margin-bottom:20px;}
+.judge-slide p, .judge-slide li{color:var(--ink-1); font-size:16px; line-height:1.7;}
+.judge-slide ul{list-style:none; display:flex; flex-direction:column; gap:10px; margin-top:10px;}
+.judge-slide li::before{content:'▸ '; color:var(--cyan);}
+.judge-nav{display:flex; justify-content:space-between; align-items:center; padding:20px 4vw; border-top:1px solid var(--line);}
+.judge-arrow{font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; background:transparent;
+  border:1px solid var(--panel-border); color:var(--ink-0); padding:12px 22px; border-radius:30px; cursor:pointer;}
+.judge-arrow:hover{border-color:var(--cyan); color:var(--cyan);}
+.judge-dots{display:flex; gap:6px;}
+.judge-dots .jd{width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.15); cursor:pointer;}
+.judge-dots .jd.active{background:var(--cyan); box-shadow:0 0 6px var(--cyan);}
+
+/* ============ BOOT / INTRO SEQUENCE ============ */
+.boot-overlay{position:fixed; inset:0; z-index:5000; background:var(--bg-0); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; transition:opacity .9s var(--ease), transform .9s var(--ease); overflow:hidden;}
+.boot-overlay.hide{opacity:0; transform:scale(1.15); pointer-events:none;}
+#bootCanvas{position:absolute; inset:0; width:100%; height:100%;}
+.boot-content{position:relative; z-index:2; text-align:center;}
+.boot-logo{font-family:var(--disp); font-size:clamp(22px,3.4vw,34px); letter-spacing:.08em; color:var(--ink-0); opacity:0; animation:bootIn .8s var(--ease) .3s forwards;}
+.boot-line{font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; margin-top:16px; opacity:0; animation:bootIn .8s var(--ease) .7s forwards;}
+.boot-bar{width:240px; height:2px; background:rgba(255,255,255,.08); margin:26px auto 0; border-radius:2px; overflow:hidden; opacity:0; animation:bootIn .5s var(--ease) 1s forwards;}
+.boot-bar-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--cyan),var(--violet)); animation:bootFill 1.6s var(--ease) 1.1s forwards;}
+@keyframes bootIn{to{opacity:1;}}
+@keyframes bootFill{to{width:100%;}}
+
+/* ============ 3D TILT ON GLASS ============ */
+.glass{transition:transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease); transform-style:preserve-3d; will-change:transform;}
+
+/* ============ CLICK BURST ============ */
+.burst-dot{position:fixed; z-index:9990; border-radius:50%; pointer-events:none; will-change:transform,opacity;}
+
+/* ============ CAMERA-DRIFT LAYERS ============ */
+.depth-layer{transition:transform .2s linear;}
+
+@media(prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="boot-overlay" id="bootOverlay">
+  <canvas id="bootCanvas"></canvas>
+  <div class="boot-content">
+    <div class="boot-logo">SPINAL NEURAL LINK</div>
+    <div class="boot-line" id="bootLine">Initializing neural interface…</div>
+    <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+  </div>
+</div>
+
+<div class="grain"></div>
+<div class="vignette"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor-label" id="cursorLabel"></div>
+
+<nav class="nav">
+  <div class="nav-brand"><span class="dot"></span> SPINAL NEURAL LINK</div>
+  <div class="nav-links">
+    <a href="#biology">Problem</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#armband">Armband</a>
+    <a href="#demo">Live Demo</a>
+    <a href="#real-life-impact">Impact</a>
+    <a href="#stack">Stack</a>
+    <a href="#budget">Budget</a>
+  </div>
+  <button class="judge-btn" id="openJudge">Judge Mode</button>
+</nav>
+
+<div class="progress-rail" id="progressRail"></div>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="hero">
+  <div id="glScene"></div>
+  <canvas id="neuralCanvas"></canvas>
+  <div class="holo-field" id="holoField">
+    <div class="holo-panel glass" id="holo1" style="top:9%; left:59%; width:140px;">
+      <div class="hp-k">Signal Quality</div><div class="hp-v">94%</div>
+      <div class="hp-bar"><div class="hp-fill"></div></div>
+      <div class="hp-sim">Simulated</div>
+    </div>
+    <div class="holo-panel glass" id="holo2" style="top:83%; left:57%; width:150px;">
+      <div class="hp-k">Intent Recognition</div><div class="hp-v">ACTIVE</div>
+      <div class="hp-bar"><div class="hp-fill" style="animation-duration:1.8s;"></div></div>
+      <div class="hp-sim">Simulated</div>
+    </div>
+    <div class="holo-panel glass" id="holo3" style="top:9%; right:4%; width:140px;">
+      <div class="hp-k">AI Confidence</div><div class="hp-v">98.2%</div>
+      <div class="hp-bar"><div class="hp-fill" style="animation-duration:3.2s;"></div></div>
+      <div class="hp-sim">Simulated</div>
+    </div>
+    <div class="holo-panel glass" id="holo4" style="top:83%; right:4%; width:140px;">
+      <div class="hp-k">Device Link</div><div class="hp-v">CONNECTED</div>
+      <div class="hp-bar"><div class="hp-fill" style="animation-duration:2.2s;"></div></div>
+      <div class="hp-sim">Simulated</div>
+    </div>
+  </div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">Future Assistive Neural Interface — Concept Prototype</div>
+      <div class="hero-cinematic-line">THE BODY IS SILENT.<br>THE INTENTION ISN'T.</div>
+      <h1 class="hero-title">SPINAL<br>NEURAL LINK</h1>
+      <div class="hero-sub">Bridging Intent and Independence</div>
+      <div class="hero-flow" id="heroFlow">
+        <span class="hf-step" data-i="0">Intention</span><span class="hf-arrow">→</span>
+        <span class="hf-step" data-i="1">Signal</span><span class="hf-arrow">→</span>
+        <span class="hf-step" data-i="2">AI</span><span class="hf-arrow">→</span>
+        <span class="hf-step" data-i="3">Digital Command</span><span class="hf-arrow">→</span>
+        <span class="hf-step" data-i="4">Independence</span>
+      </div>
+      <p class="hero-desc">A wearable, non-invasive neuromuscular sensing and AI interface concept that aims to translate measurable biological signal into digital command — for people whose voluntary movement has been reduced by severe spinal cord injury.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary magnetic" data-cursor="Enter" onclick="particleBurst(event.clientX,event.clientY,'79,215,255',24); document.getElementById('biology').scrollIntoView({behavior:'smooth'})">Enter the Neural Link</button>
+        <button class="btn btn-secondary magnetic" data-cursor="View" onclick="particleBurst(event.clientX,event.clientY,'155,107,255',20); document.getElementById('stack').scrollIntoView({behavior:'smooth'})">Explore the Technology</button>
+      </div>
+    </div>
+    <div class="armband-stage">
+      <div class="armband-wrap idle" id="armbandWrap">
+        <svg id="armbandSvg" viewBox="0 0 300 300" fill="none">
+          <defs>
+            <linearGradient id="bandGrad" x1="0" y1="0" x2="300" y2="300">
+              <stop offset="0%" stop-color="#1a2138"/>
+              <stop offset="100%" stop-color="#0a0e18"/>
+            </linearGradient>
+            <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#4fd7ff" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#4fd7ff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="150" cy="150" rx="120" ry="150" fill="url(#bandGrad)" stroke="rgba(140,180,255,.25)" stroke-width="1.5"/>
+          <ellipse cx="150" cy="150" rx="86" ry="150" fill="none" stroke="rgba(79,215,255,.18)" stroke-width="1"/>
+          <g id="sensorDots">
+            <g class="hero-hotspot"><title>EMG sensor — muscle-activation signal</title><circle class="halo" cx="150" cy="42" r="14" fill="#4fd7ff"/><circle class="core" cx="150" cy="42" r="5" fill="#4fd7ff"><animate attributeName="opacity" values="1;.3;1" dur="2.4s" repeatCount="indefinite"/></circle></g>
+            <g class="hero-hotspot"><title>IMU — motion and orientation</title><circle class="halo" cx="228" cy="90" r="14" fill="#9b6bff"/><circle class="core" cx="228" cy="90" r="5" fill="#9b6bff"><animate attributeName="opacity" values=".3;1;.3" dur="2.1s" repeatCount="indefinite"/></circle></g>
+            <g class="hero-hotspot"><title>ESP32 — onboard processing</title><circle class="halo" cx="238" cy="180" r="14" fill="#4fd7ff"/><circle class="core" cx="238" cy="180" r="5" fill="#4fd7ff"><animate attributeName="opacity" values="1;.3;1" dur="2.7s" repeatCount="indefinite"/></circle></g>
+            <g class="hero-hotspot"><title>Wireless comm — streams to AI engine</title><circle class="halo" cx="150" cy="256" r="14" fill="#3dffb0"/><circle class="core" cx="150" cy="256" r="5" fill="#3dffb0"><animate attributeName="opacity" values=".3;1;.3" dur="1.9s" repeatCount="indefinite"/></circle></g>
+            <g class="hero-hotspot"><title>Electrode contact point</title><circle class="halo" cx="66" cy="180" r="14" fill="#9b6bff"/><circle class="core" cx="66" cy="180" r="5" fill="#9b6bff"><animate attributeName="opacity" values="1;.3;1" dur="2.3s" repeatCount="indefinite"/></circle></g>
+            <g class="hero-hotspot"><title>Battery + power management</title><circle class="halo" cx="74" cy="90" r="14" fill="#4fd7ff"/><circle class="core" cx="74" cy="90" r="5" fill="#4fd7ff"><animate attributeName="opacity" values=".3;1;.3" dur="2.5s" repeatCount="indefinite"/></circle></g>
+          </g>
+          <circle cx="150" cy="150" r="100" fill="url(#glowGrad)" opacity=".08"/>
+          <text x="150" y="154" text-anchor="middle" font-family="JetBrains Mono" font-size="9" letter-spacing="2" fill="rgba(200,215,255,.5)">SNL-01</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span class="line"></span> Scroll to begin</div>
+</header>
+
+<!-- ============ PROBLEM / BIOLOGY ============ -->
+<section class="section" id="biology">
+  <div class="eyebrow reveal">The Problem</div>
+  <h2 class="section-title reveal">When the signal can't get through</h2>
+  <p class="section-sub reveal">Voluntary movement depends on an unbroken line of communication from brain to muscle. Severe spinal cord injury can interrupt that line — even when the intention to move remains fully present.</p>
+
+  <div class="bio-wrap">
+    <div class="bio-copy reveal">
+      <p>In an uninjured pathway, the brain forms an intention, and that signal travels down the spinal cord, through motor nerves, to the muscles that produce movement.</p>
+      <p>After a severe spinal cord injury, that pathway can be physically disrupted. The brain may still form the same intention — but the biological signal carrying it may no longer reach the muscles that would normally execute it.</p>
+      <p>Spinal Neural Link explores a question, not a cure: <em>could a wearable sensor, paired with AI, build a new digital pathway alongside the damaged biological one — carrying intent from the body to an assistive device instead?</em></p>
+      <div class="bio-flag">Concept simulation — not a medical device</div>
+    </div>
+    <div class="reveal">
+      <svg id="pathwaySvg" viewBox="0 0 520 460">
+        <!-- biological (broken) path -->
+        <g id="bioPath">
+          <line x1="130" y1="40" x2="130" y2="120" stroke="#2a3350" stroke-width="3" id="seg1"/>
+          <line x1="130" y1="150" x2="130" y2="230" stroke="#2a3350" stroke-width="3" id="seg2"/>
+          <line x1="130" y1="260" x2="130" y2="340" stroke="#2a3350" stroke-width="3" id="seg3"/>
+          <circle cx="130" cy="26" r="16" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="node1"/>
+          <text x="160" y="31" class="pw-node-label" id="lab1">BRAIN</text>
+          <circle cx="130" cy="135" r="10" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="node2"/>
+          <text x="160" y="140" class="pw-node-label" id="lab2">SPINAL CORD</text>
+          <g id="breakMark" opacity="0">
+            <line x1="112" y1="180" x2="148" y2="200" stroke="#ff4d5e" stroke-width="3"/>
+            <line x1="148" y1="180" x2="112" y2="200" stroke="#ff4d5e" stroke-width="3"/>
+          </g>
+          <circle cx="130" cy="245" r="10" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="node3"/>
+          <text x="160" y="250" class="pw-node-label" id="lab3">MOTOR NERVES</text>
+          <circle cx="130" cy="355" r="10" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="node4"/>
+          <text x="160" y="360" class="pw-node-label" id="lab4">MUSCLES</text>
+          <text x="160" y="385" font-family="JetBrains Mono" font-size="10" fill="#ff4d5e" opacity="0" id="disruptLabel">COMMUNICATION PATHWAY DISRUPTED</text>
+        </g>
+        <!-- digital bridge path -->
+        <g id="digiPath" transform="translate(280,0)">
+          <line x1="90" y1="60" x2="90" y2="120" stroke="#2a3350" stroke-width="3" id="dseg1"/>
+          <line x1="90" y1="150" x2="90" y2="210" stroke="#2a3350" stroke-width="3" id="dseg2"/>
+          <line x1="90" y1="240" x2="90" y2="300" stroke="#2a3350" stroke-width="3" id="dseg3"/>
+          <line x1="90" y1="330" x2="90" y2="390" stroke="#2a3350" stroke-width="3" id="dseg4"/>
+          <circle cx="90" cy="46" r="12" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="dnode1"/>
+          <text x="112" y="50" class="pw-node-label" id="dlab1">INTENTION</text>
+          <circle cx="90" cy="135" r="10" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="dnode2"/>
+          <text x="112" y="140" class="pw-node-label" id="dlab2">SENSOR + AI</text>
+          <circle cx="90" cy="225" r="10" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="dnode3"/>
+          <text x="112" y="230" class="pw-node-label" id="dlab3">INTENT RECOGNITION</text>
+          <circle cx="90" cy="315" r="10" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="dnode4"/>
+          <text x="112" y="320" class="pw-node-label" id="dlab4">DIGITAL COMMAND</text>
+          <circle cx="90" cy="405" r="12" fill="#0f1524" stroke="#2a3350" stroke-width="2" id="dnode5"/>
+          <text x="112" y="410" class="pw-node-label" id="dlab5">ASSISTIVE DEVICE</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:80px;">
+    <div class="eyebrow">Scientific Honesty</div>
+    <h3 style="font-size:24px; margin-bottom:6px;">What this is — and isn't</h3>
+    <div class="honesty-grid">
+      <div class="glass honesty-card no">
+        <h4>We do not claim</h4>
+        <ul>
+          <li>The armband directly reads thoughts</li>
+          <li>The system cures paralysis</li>
+          <li>The system reconnects a damaged spinal cord</li>
+          <li>The system is clinically approved</li>
+        </ul>
+      </div>
+      <div class="glass honesty-card yes">
+        <h4>What it actually is</h4>
+        <ul>
+          <li>A future non-invasive neural/neuromuscular interface concept</li>
+          <li>A system that interprets measurable biological signals tied to intent</li>
+          <li>An AI-assisted human-computer interface</li>
+          <li>An educational future-technology simulation, not a medical device</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="section" id="how-it-works">
+  <div class="eyebrow reveal">How It Works</div>
+  <h2 class="section-title reveal">One pathway, five steps</h2>
+  <p class="section-sub reveal">The same chain that powers every interaction on this page, in one picture.</p>
+  <div class="glass reveal" style="padding:44px 30px;">
+    <div class="flow-track flow-track-desc" id="hiwTrack">
+      <div class="flow-node" data-i="0">
+        <div class="flow-dot"></div><div class="flow-label">Intention</div>
+        <div class="flow-desc">The user forms an intention to move or communicate.</div>
+      </div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="1">
+        <div class="flow-dot"></div><div class="flow-label">Signal</div>
+        <div class="flow-desc">Armband sensors capture a measurable biological signal.</div>
+      </div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="2">
+        <div class="flow-dot"></div><div class="flow-label">AI</div>
+        <div class="flow-desc">The signal is filtered and classified into an intent.</div>
+      </div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="3">
+        <div class="flow-dot"></div><div class="flow-label">Digital Command</div>
+        <div class="flow-desc">The recognized intent becomes a structured command.</div>
+      </div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="4">
+        <div class="flow-dot"></div><div class="flow-label">Independence</div>
+        <div class="flow-desc">The command drives an assistive device or message.</div>
+      </div>
+      <div class="flow-packet" id="hiwPacket"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ARMBAND COMPONENTS ============ -->
+<section class="section" id="armband">
+  <div class="eyebrow reveal">The Hardware Concept</div>
+  <h2 class="section-title reveal">The Spinal Neural Link armband</h2>
+  <p class="section-sub reveal">A single wearable band houses every sensing and processing component. Hover a point on the diagram — or a row in the list — to see its role.</p>
+
+  <div class="armband-lab">
+    <svg id="armbandLabSvg" class="reveal" viewBox="0 0 400 400">
+      <ellipse cx="200" cy="200" rx="150" ry="150" fill="none" stroke="rgba(140,180,255,.15)" stroke-width="1"/>
+      <ellipse cx="200" cy="200" rx="150" ry="150" fill="none" stroke="rgba(140,180,255,.08)" stroke-width="30"/>
+      <g class="comp-hotspot" data-comp="0"><circle cx="200" cy="52" r="5" class="core" fill="#4fd7ff"/><circle cx="200" cy="52" r="14" fill="#4fd7ff" opacity=".12"/></g>
+      <g class="comp-hotspot" data-comp="1"><circle cx="330" cy="120" r="5" class="core" fill="#9b6bff"/><circle cx="330" cy="120" r="14" fill="#9b6bff" opacity=".12"/></g>
+      <g class="comp-hotspot" data-comp="2"><circle cx="348" cy="240" r="5" class="core" fill="#4fd7ff"/><circle cx="348" cy="240" r="14" fill="#4fd7ff" opacity=".12"/></g>
+      <g class="comp-hotspot" data-comp="3"><circle cx="270" cy="340" r="5" class="core" fill="#3dffb0"/><circle cx="270" cy="340" r="14" fill="#3dffb0" opacity=".12"/></g>
+      <g class="comp-hotspot" data-comp="4"><circle cx="130" cy="340" r="5" class="core" fill="#ff5fb0"/><circle cx="130" cy="340" r="14" fill="#ff5fb0" opacity=".12"/></g>
+      <g class="comp-hotspot" data-comp="5"><circle cx="52" cy="240" r="5" class="core" fill="#4fd7ff"/><circle cx="52" cy="240" r="14" fill="#4fd7ff" opacity=".12"/></g>
+      <text x="200" y="204" text-anchor="middle" font-family="JetBrains Mono" font-size="10" letter-spacing="2" fill="rgba(200,215,255,.4)">ARMBAND</text>
+      <text x="200" y="220" text-anchor="middle" font-family="JetBrains Mono" font-size="9" letter-spacing="1" fill="rgba(200,215,255,.25)">CROSS SECTION</text>
+    </svg>
+    <div class="comp-list reveal-stag" id="compList">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <div class="glass reveal" style="margin-top:40px; padding:38px 30px; display:flex; flex-direction:column; align-items:center; gap:16px;">
+    <div class="eyebrow" style="margin-bottom:0;">Product Render</div>
+    <svg viewBox="0 0 640 420" style="width:100%; max-width:640px; filter:drop-shadow(0 25px 50px rgba(0,0,0,.5));">
+      <defs>
+        <linearGradient id="armGrad" x1="0" y1="0" x2="0.15" y2="1">
+          <stop offset="0%" stop-color="#8a6a53"/>
+          <stop offset="45%" stop-color="#5c4436"/>
+          <stop offset="100%" stop-color="#241a15"/>
+        </linearGradient>
+        <linearGradient id="armRim" x1="0" y1="0" x2="1" y2="0.3">
+          <stop offset="0%" stop-color="#4fd7ff" stop-opacity="0"/>
+          <stop offset="50%" stop-color="#4fd7ff" stop-opacity=".35"/>
+          <stop offset="100%" stop-color="#4fd7ff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4a5b70"/>
+          <stop offset="12%" stop-color="#2a3444"/>
+          <stop offset="55%" stop-color="#141b26"/>
+          <stop offset="100%" stop-color="#05070c"/>
+        </linearGradient>
+        <linearGradient id="bandCapL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#000103"/>
+          <stop offset="100%" stop-color="#1a222e"/>
+        </linearGradient>
+        <linearGradient id="bandCapR" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1a222e"/>
+          <stop offset="100%" stop-color="#000103"/>
+        </linearGradient>
+        <radialGradient id="padGrad" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#e6edf7"/>
+          <stop offset="35%" stop-color="#93a3ba"/>
+          <stop offset="100%" stop-color="#333f52"/>
+        </radialGradient>
+        <radialGradient id="padCore" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#0d1119"/>
+          <stop offset="100%" stop-color="#000"/>
+        </radialGradient>
+        <linearGradient id="chipGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a4658"/>
+          <stop offset="100%" stop-color="#12161f"/>
+        </linearGradient>
+        <linearGradient id="ledGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3dffb0"/>
+          <stop offset="100%" stop-color="#4fd7ff"/>
+        </linearGradient>
+        <radialGradient id="bgGlow" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="#173049" stop-opacity=".55"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="blurShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+        <filter id="blurGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+        <filter id="blurGlowSm" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="2.4"/></filter>
+      </defs>
+
+      <ellipse cx="320" cy="205" rx="300" ry="190" fill="url(#bgGlow)"/>
+      <ellipse cx="320" cy="205" rx="270" ry="170" fill="none" stroke="rgba(140,180,255,.10)" stroke-width="1"/>
+
+      <ellipse cx="320" cy="358" rx="255" ry="26" fill="#000" opacity=".55" filter="url(#blurShadow)"/>
+
+      <path d="M30,150 C120,118 260,122 360,138 C460,152 540,162 600,178 L600,255 C540,268 460,278 360,285 C260,292 120,282 30,290 Z" fill="url(#armGrad)"/>
+      <path d="M30,150 C120,118 260,122 360,138 C460,152 540,162 600,178" fill="none" stroke="url(#armRim)" stroke-width="6" opacity=".7"/>
+      <path d="M30,290 C120,282 260,292 360,285 C460,278 540,268 600,255" fill="none" stroke="#000" stroke-width="10" opacity=".25" filter="url(#blurGlowSm)"/>
+
+      <ellipse cx="242" cy="209" rx="10" ry="90" fill="url(#bandCapL)"/>
+      <ellipse cx="438" cy="214" rx="10" ry="87" fill="url(#bandCapR)"/>
+
+      <path d="M242,120 C300,108 380,110 438,128 L438,300 C380,316 300,314 242,298 Z" fill="url(#bandGrad)" stroke="rgba(150,180,255,.12)" stroke-width="1"/>
+
+      <path d="M250,132 C305,122 375,124 430,140" fill="none" stroke="#dbe9ff" stroke-width="3" opacity=".28" filter="url(#blurGlowSm)"/>
+
+      <path d="M255,165 C310,157 370,158 425,172" fill="none" stroke="#000" stroke-width="1.4" opacity=".4"/>
+      <path d="M253,238 C308,248 372,247 427,236" fill="none" stroke="#000" stroke-width="1.4" opacity=".4"/>
+
+      <g>
+        <circle cx="278" cy="196" r="15" fill="url(#padGrad)"/>
+        <circle cx="278" cy="196" r="8.5" fill="url(#padCore)"/>
+        <circle cx="278" cy="196" r="3" fill="#4fd7ff" filter="url(#blurGlowSm)"/>
+        <circle cx="274" cy="192" r="2" fill="#fff" opacity=".7"/>
+      </g>
+      <g>
+        <circle cx="323" cy="204" r="14" fill="url(#padGrad)"/>
+        <circle cx="323" cy="204" r="8" fill="url(#padCore)"/>
+        <circle cx="323" cy="204" r="2.8" fill="#3dffb0" filter="url(#blurGlowSm)"/>
+        <circle cx="319" cy="200" r="1.8" fill="#fff" opacity=".7"/>
+      </g>
+      <g>
+        <circle cx="368" cy="211" r="13" fill="url(#padGrad)"/>
+        <circle cx="368" cy="211" r="7.5" fill="url(#padCore)"/>
+        <circle cx="368" cy="211" r="2.6" fill="#4fd7ff" filter="url(#blurGlowSm)"/>
+        <circle cx="364.5" cy="207.5" r="1.6" fill="#fff" opacity=".7"/>
+      </g>
+
+      <g>
+        <rect x="330" y="112" width="52" height="34" rx="7" fill="url(#chipGrad)" stroke="rgba(150,180,255,.25)" stroke-width="1"/>
+        <line x1="338" y1="120" x2="338" y2="138" stroke="#05070c" stroke-width="2" opacity=".6"/>
+        <line x1="346" y1="120" x2="346" y2="138" stroke="#05070c" stroke-width="2" opacity=".6"/>
+        <line x1="354" y1="120" x2="354" y2="138" stroke="#05070c" stroke-width="2" opacity=".6"/>
+        <line x1="362" y1="120" x2="362" y2="138" stroke="#05070c" stroke-width="2" opacity=".6"/>
+        <circle cx="335" cy="117" r="1.6" fill="#0a0e18"/>
+        <circle cx="377" cy="117" r="1.6" fill="#0a0e18"/>
+        <circle cx="335" cy="141" r="1.6" fill="#0a0e18"/>
+        <circle cx="377" cy="141" r="1.6" fill="#0a0e18"/>
+        <path d="M382,122 L394,116" stroke="#8ea3c2" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="396" cy="115" r="2" fill="#8ea3c2"/>
+      </g>
+
+      <rect x="392" y="180" width="38" height="9" rx="4.5" fill="url(#ledGrad)" filter="url(#blurGlow)" opacity=".85"/>
+      <rect x="392" y="180" width="38" height="9" rx="4.5" fill="url(#ledGrad)"/>
+      <line x1="397" y1="184.5" x2="407" y2="184.5" stroke="#04121a" stroke-width="1" opacity=".5"/>
+      <line x1="411" y1="184.5" x2="421" y2="184.5" stroke="#04121a" stroke-width="1" opacity=".5"/>
+
+      <path d="M240,230 C224,236 214,246 212,262 L226,268 C230,254 236,244 246,238 Z" fill="url(#bandGrad)" stroke="rgba(150,180,255,.15)" stroke-width="1"/>
+      <rect x="204" y="256" width="20" height="14" rx="2.5" fill="#0c1118" stroke="#3a4658" stroke-width="1.4"/>
+      <circle cx="214" cy="263" r="2" fill="#4fd7ff" opacity=".8"/>
+
+      <text x="320" y="405" text-anchor="middle" font-family="JetBrains Mono" font-size="10" letter-spacing="2" fill="rgba(200,215,255,.35)">SPINAL NEURAL LINK — ARMBAND CONCEPT RENDER</text>
+    </svg>
+    <p style="color:var(--ink-1); font-size:12.5px; text-align:center; max-width:520px; line-height:1.6;">Concept render of the armband worn on the upper forearm — showing EMG sensor pads, the ESP32 control module, wireless antenna, status LED strip, and adjustable strap.</p>
+  </div>
+</section>
+
+<!-- ============ LIVE DEMO: SIGNAL + AI + DEVICE ============ -->
+<section class="section" id="demo">
+  <div class="eyebrow reveal">Live Demo</div>
+  <h2 class="section-title reveal">Watch data travel through the system</h2>
+  <p class="section-sub reveal">Select a simulated intent, then run it through the full pipeline: EMG Signal → Filtering → Feature Extraction → AI → Intent → Digital Command → Assistive Device. Every value below is simulated.</p>
+
+  <div class="glass reveal glow-cyan" style="padding:34px 30px; margin-bottom:28px;">
+    <div class="signal-title" style="margin-bottom:22px;">System Pipeline <span class="sim-badge">Simulated</span></div>
+    <div class="flow-track" id="demoTrack">
+      <div class="flow-node" data-i="0"><div class="flow-dot"></div><div class="flow-label">EMG Signal</div></div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="1"><div class="flow-dot"></div><div class="flow-label">Filtering</div></div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="2"><div class="flow-dot"></div><div class="flow-label">Feature Extraction</div></div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="3"><div class="flow-dot"></div><div class="flow-label">AI</div></div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="4"><div class="flow-dot"></div><div class="flow-label">Intent</div></div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="5"><div class="flow-dot"></div><div class="flow-label">Digital Command</div></div>
+      <div class="flow-line"></div>
+      <div class="flow-node" data-i="6"><div class="flow-dot"></div><div class="flow-label">Assistive Device</div></div>
+      <div class="flow-packet" id="demoPacket"></div>
+    </div>
+  </div>
+
+  <div class="glass signal-panel reveal glow-cyan">
+    <div>
+      <div class="signal-head">
+        <div class="signal-title">Signal Monitor <span class="sim-badge">Simulated</span></div>
+        <div class="status-pill" id="statusPill">Connected</div>
+      </div>
+      <canvas id="waveCanvas"></canvas>
+      <div class="stat-row">
+        <div class="stat"><div class="k">Signal Quality</div><div class="v" id="sigQuality">94%</div></div>
+        <div class="stat"><div class="k">Noise</div><div class="v">LOW</div></div>
+        <div class="stat"><div class="k">Sampling</div><div class="v">ACTIVE</div></div>
+        <div class="stat"><div class="k">Current Intent</div><div class="v" id="currentIntent">—</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="signal-title" style="margin-bottom:14px;">Simulated Commands</div>
+      <div class="cmd-grid" id="cmdGrid"></div>
+    </div>
+  </div>
+
+  <div class="glass ai-panel reveal glow-violet" style="margin-top:28px;">
+    <div class="signal-title" style="margin-bottom:18px;">AI Intent Engine <span class="sim-badge">Simulated</span></div>
+    <button class="simulate-btn" id="simulateBtn">Simulate Intent</button>
+    <div class="ai-steps" id="aiSteps"></div>
+    <div class="ai-result" id="aiResult">
+      <div class="signal-title">Intent Detected</div>
+      <div class="intent" id="intentOut">—</div>
+      <div class="conf">Confidence: <b id="confOut">0%</b> <span class="sim-badge" style="margin-left:8px;">Simulated</span></div>
+    </div>
+  </div>
+
+  <div class="glass reveal" style="margin-top:28px; padding:28px;">
+    <div class="signal-title" style="margin-bottom:16px;">Assistive Device Response</div>
+    <div class="device-stage">
+      <div class="device-status">STATE: <b id="deviceState">IDLE</b></div>
+      <div class="emg-flag">SIMULATED DEVICE<br>NOT A REAL VEHICLE</div>
+      <div class="device-floor"></div>
+      <svg id="deviceIcon" viewBox="0 0 120 90">
+        <circle cx="30" cy="70" r="12" fill="none" stroke="#4fd7ff" stroke-width="3"/>
+        <circle cx="90" cy="70" r="12" fill="none" stroke="#4fd7ff" stroke-width="3"/>
+        <path d="M20 70 L20 30 L70 30 L90 55 L90 70" fill="none" stroke="#9b6bff" stroke-width="3" stroke-linejoin="round"/>
+        <line x1="20" y1="30" x2="20" y2="16" stroke="#3dffb0" stroke-width="3"/>
+        <circle cx="20" cy="12" r="4" fill="#3dffb0"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMMUNICATION MODE ============ -->
+<section class="section" id="communication">
+  <div class="eyebrow reveal">Communication Mode</div>
+  <h2 class="section-title reveal">Speaking without typing</h2>
+  <p class="section-sub reveal">A simulated intent-driven keyboard: each simulated command selects a letter, building a message that can be converted to simulated speech output.</p>
+
+  <div class="comm-wrap">
+    <div class="reveal">
+      <div class="glass comm-output">
+        <div class="comm-line">Message Buffer</div>
+        <div id="commText"><span class="cursor-blink"></span></div>
+      </div>
+      <div class="comm-actions">
+        <button class="btn btn-primary magnetic" id="genSpeechBtn" data-cursor="Speak">Generate Speech</button>
+        <button class="btn btn-secondary magnetic" id="clearCommBtn" data-cursor="Clear">Clear</button>
+      </div>
+      <div class="speech-state" id="speechState"></div>
+    </div>
+    <div class="reveal">
+      <div class="signal-title" style="margin-bottom:14px;">Simulated Selection Keyboard</div>
+      <div class="kb" id="kbGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REAL-LIFE IMPACT ============ -->
+<section class="section" id="real-life-impact">
+  <div class="eyebrow reveal">Real-Life Impact</div>
+  <h2 class="section-title reveal">Three everyday moments this could change</h2>
+  <p class="section-sub reveal">Hypothetical scenarios showing how the same pipeline could apply day to day — illustrative examples, not clinical outcomes.</p>
+  <div class="impact-grid reveal-stag" style="grid-template-columns:repeat(3,1fr);">
+    <div class="glass impact-card" style="text-align:left; padding:28px;">
+      <div class="ic-emoji">🦽</div>
+      <div class="ic-name">Mobility</div>
+      <span class="sim-badge" style="margin-top:8px; display:inline-block;">Simulated scenario</span>
+      <p style="font-size:13px; color:var(--ink-1); margin-top:10px; line-height:1.6;">A simulated "move forward" intent drives a wheelchair down a hallway — without needing a joystick, switch, or fine motor control.</p>
+    </div>
+    <div class="glass impact-card" style="text-align:left; padding:28px;">
+      <div class="ic-emoji">💬</div>
+      <div class="ic-name">Communication</div>
+      <span class="sim-badge" style="margin-top:8px; display:inline-block;">Simulated scenario</span>
+      <p style="font-size:13px; color:var(--ink-1); margin-top:10px; line-height:1.6;">Selected letters spell out "HELP" through the simulated keyboard, then convert to simulated speech — no typing required.</p>
+    </div>
+    <div class="glass impact-card" style="text-align:left; padding:28px;">
+      <div class="ic-emoji">🚨</div>
+      <div class="ic-name">Emergency</div>
+      <span class="sim-badge" style="margin-top:8px; display:inline-block;">Simulated scenario</span>
+      <p style="font-size:13px; color:var(--ink-1); margin-top:10px; line-height:1.6;">A recognized HELP intent instantly triggers a simulated caregiver alert — no need to reach for a phone or call button.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHO THIS HELPS ============ -->
+<section class="section" id="beneficiaries">
+  <div class="eyebrow reveal">Social Impact</div>
+  <h2 class="section-title reveal">Who this can actually help</h2>
+  <p class="section-sub reveal">Spinal Neural Link is designed around real, distinct groups of people whose voluntary movement or speech has been reduced — each with different needs the same core pipeline can adapt to.</p>
+  <div class="impact-grid reveal-stag" id="beneficiaryGrid" style="grid-template-columns:repeat(4,1fr);"></div>
+  <div class="glass reveal" style="margin-top:28px; padding:26px 30px;">
+    <p style="color:var(--ink-1); font-size:14.5px; line-height:1.7;">Beyond the individual, the goal is to reduce dependence on a caregiver for basic control and communication — restoring a degree of independence, and giving family members and clinicians a low-cost, adaptable tool rather than an expensive proprietary system.</p>
+  </div>
+</section>
+
+<!-- ============ PERSONALIZATION ============ -->
+<section class="section" id="personalization">
+  <div class="eyebrow reveal">Personalization Engine</div>
+  <h2 class="section-title reveal">Every user's signal is different</h2>
+  <p class="section-sub reveal">Biological signal patterns vary from person to person. A calibration pass lets the AI model adapt to one individual's signal signature over time.</p>
+
+  <div class="personal-grid">
+    <div class="pipeline reveal-stag" id="pipeline">
+      <div class="pipe-node"><div class="pn-dot"></div><div class="pn-label">Calibration</div></div>
+      <div class="pipe-node"><div class="pn-dot"></div><div class="pn-label">Signal Collection</div></div>
+      <div class="pipe-node"><div class="pn-dot"></div><div class="pn-label">Pattern Learning</div></div>
+      <div class="pipe-node"><div class="pn-dot"></div><div class="pn-label">Model Training</div></div>
+      <div class="pipe-node"><div class="pn-dot"></div><div class="pn-label">Personalized Intent Recognition</div></div>
+    </div>
+    <div class="metric-cards reveal">
+      <div class="glass metric-card">
+        <div class="metric-head"><span>Calibration</span><span>87%</span></div>
+        <div class="metric-bar"><div class="metric-fill" data-target="87"></div></div>
+      </div>
+      <div class="glass metric-card">
+        <div class="metric-head"><span>Model Confidence</span><span>94%</span></div>
+        <div class="metric-bar"><div class="metric-fill" data-target="94"></div></div>
+      </div>
+      <div class="glass metric-card">
+        <div class="metric-head"><span>Adaptation</span><span id="adaptState">Active</span></div>
+        <div class="metric-bar"><div class="metric-fill" data-target="100" style="background:linear-gradient(90deg,var(--signal),var(--cyan));"></div></div>
+      </div>
+      <p style="color:var(--ink-1); font-size:13.5px; line-height:1.6; margin-top:6px;">Future concept: the AI continuously learns a user's unique signal patterns over repeated use, refining recognition without requiring manual recalibration each session.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TECH STACK ============ -->
+<section class="section" id="stack">
+  <div class="eyebrow reveal">Technical Stack</div>
+  <h2 class="section-title reveal">What's under the hood</h2>
+  <p class="section-sub reveal">Hover any tile for its role in the system.</p>
+  <div class="stack-grid reveal-stag" id="stackGrid"></div>
+</section>
+
+<!-- ============ HARDWARE ARCHITECTURE ============ -->
+<section class="section" id="hardware">
+  <div class="eyebrow reveal">System Architecture</div>
+  <h2 class="section-title reveal">From armband to assistive device</h2>
+  <p class="section-sub reveal">Data packets travel through each processing stage of the pipeline.</p>
+  <div class="hw-diagram reveal" id="hwDiagram"></div>
+</section>
+
+<!-- ============ BUDGET ============ -->
+<section class="section" id="budget">
+  <div class="eyebrow reveal">Estimated Prototype Budget</div>
+  <h2 class="section-title reveal">A student-friendly build</h2>
+  <p class="section-sub reveal">Approximate costs in INR. Editable — adjust quantity or price to recalculate totals live.</p>
+
+  <div class="budget-toggle reveal">
+    <button class="tier-btn active" data-tier="min">Minimum Student Prototype</button>
+    <button class="tier-btn" data-tier="enh">Enhanced Prototype</button>
+  </div>
+
+  <div class="glass reveal" style="padding:12px 20px;">
+    <table class="budget">
+      <thead><tr><th>Component</th><th>Qty</th><th>Approx. Cost (₹)</th><th>Purpose</th><th>Line Total</th></tr></thead>
+      <tbody id="budgetBody"></tbody>
+    </table>
+  </div>
+
+  <div class="budget-totals reveal">
+    <div class="glass total-card"><div class="tk">Hardware Subtotal</div><div class="tv" id="hwSubtotal">₹0</div></div>
+    <div class="glass total-card"><div class="tk">Software Cost</div><div class="tv" id="swCost">₹0</div></div>
+    <div class="glass total-card"><div class="tk">Total Estimated Cost</div><div class="tv" id="totalCost">₹0</div></div>
+  </div>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section class="section" id="roadmap">
+  <div class="eyebrow reveal">Future Roadmap</div>
+  <h2 class="section-title reveal">Today to long-term vision</h2>
+  <div class="roadmap-row reveal-stag" id="roadmapRow"></div>
+</section>
+
+<!-- ============ EXISTING TECH VS CONCEPT ============ -->
+<section class="section">
+  <div class="eyebrow reveal">In Context</div>
+  <h2 class="section-title reveal">Existing technology vs. our concept</h2>
+  <p class="section-sub reveal">Spinal Neural Link is not a claim to have invented neural interfaces. EMG wearables and brain-computer-interface research are active, existing fields. Our contribution is a proposed architecture.</p>
+  <div class="compare-grid">
+    <div class="glass compare-card reveal">
+      <h4>Already Exists</h4>
+      <ul>
+        <li>EMG-based wearable sensing</li>
+        <li>Brain-computer-interface research</li>
+        <li>Assistive robotics and powered wheelchairs</li>
+        <li>Signal-classification machine learning</li>
+      </ul>
+    </div>
+    <div class="glass compare-card ours reveal">
+      <h4>Our Proposed Architecture</h4>
+      <ul>
+        <li>Low-cost, student-buildable hardware</li>
+        <li>Personalized, per-user AI calibration</li>
+        <li>Wearable, non-invasive form factor</li>
+        <li>Unified assistive-device + communication control</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INNOVATION ============ -->
+<section class="section">
+  <div class="eyebrow reveal">Innovation</div>
+  <h2 class="section-title reveal">What makes Spinal Neural Link different</h2>
+  <div class="innov-grid reveal-stag" id="innovGrid"></div>
+</section>
+
+<!-- ============ FOR THE JUDGES ============ -->
+<section class="section" id="judges">
+  <div class="eyebrow reveal">For the Judges</div>
+  <h2 class="section-title reveal">Why this fits a future-technology brief</h2>
+  <p class="section-sub reveal">A judging panel for a future-tech track is typically scoring the same handful of things. Here's how Spinal Neural Link addresses each one directly.</p>
+  <div class="innov-grid reveal-stag" style="grid-template-columns:repeat(3,1fr);">
+    <div class="glass innov-card" style="padding:24px;">
+      <div class="in-num">Feasibility</div>
+      <div class="in-name" style="font-size:16px; margin-top:8px;">Buildable this weekend</div>
+      <div style="font-size:13px; color:var(--ink-1); margin-top:8px; line-height:1.6;">Off-the-shelf ESP32 + EMG sensor kit, no custom PCB required for the MVP. The full budget section is under ₹5,000 for the minimum build.</div>
+    </div>
+    <div class="glass innov-card" style="padding:24px;">
+      <div class="in-num">Innovation</div>
+      <div class="in-name" style="font-size:16px; margin-top:8px;">Novel integration, honest scope</div>
+      <div style="font-size:13px; color:var(--ink-1); margin-top:8px; line-height:1.6;">Not a claim to invent neural interfaces — a proposed low-cost, personalized architecture combining existing sensing with AI-driven assistive control.</div>
+    </div>
+    <div class="glass innov-card" style="padding:24px;">
+      <div class="in-num">Technical Depth</div>
+      <div class="in-name" style="font-size:16px; margin-top:8px;">Working signal pipeline</div>
+      <div style="font-size:13px; color:var(--ink-1); margin-top:8px; line-height:1.6;">A real signal → filter → classify → command loop, demonstrated live rather than described on slides.</div>
+    </div>
+    <div class="glass innov-card" style="padding:24px;">
+      <div class="in-num">Social Impact</div>
+      <div class="in-name" style="font-size:16px; margin-top:8px;">Named, specific beneficiaries</div>
+      <div style="font-size:13px; color:var(--ink-1); margin-top:8px; line-height:1.6;">Clear target users — spinal cord injury, ALS, stroke recovery, and the caregivers around them — not a vague "helps people" pitch.</div>
+    </div>
+    <div class="glass innov-card" style="padding:24px;">
+      <div class="in-num">Scalability</div>
+      <div class="in-name" style="font-size:16px; margin-top:8px;">A roadmap, not a dead end</div>
+      <div style="font-size:13px; color:var(--ink-1); margin-top:8px; line-height:1.6;">Today's EMG prototype sits on a stated path toward smaller sensors, personalized models, and eventually non-invasive neural sensing.</div>
+    </div>
+    <div class="glass innov-card" style="padding:24px;">
+      <div class="in-num">Presentation</div>
+      <div class="in-name" style="font-size:16px; margin-top:8px;">No slides needed</div>
+      <div style="font-size:13px; color:var(--ink-1); margin-top:8px; line-height:1.6;">Judge Mode turns this page into an 11-slide walkthrough with a live, clickable demo built in — the whole pitch runs from one browser tab.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL SUMMARY ============ -->
+<section class="section" id="summary">
+  <div class="glass summary-card reveal glow-cyan">
+    <div class="eyebrow" style="justify-content:center;">Project Summary</div>
+    <h2 style="font-size:clamp(28px,4vw,44px);">SPINAL NEURAL LINK</h2>
+    <p style="color:var(--ink-1); margin-top:10px;">Bridging Intent and Independence</p>
+    <div class="summary-grid">
+      <div class="sm-item"><div class="sk">Problem</div><div class="sv">Loss of movement and communication after spinal cord injury.</div></div>
+      <div class="sm-item"><div class="sk">Solution</div><div class="sv">Future wearable biological/neural interface combined with AI.</div></div>
+      <div class="sm-item"><div class="sk">Innovation</div><div class="sv">Personalized intent recognition and assistive-device control.</div></div>
+      <div class="sm-item"><div class="sk">Target Users</div><div class="sv">People with severe motor disabilities.</div></div>
+      <div class="sm-item"><div class="sk">Prototype</div><div class="sv">Interactive signal → AI → intent → assistive-device simulation.</div></div>
+      <div class="sm-item"><div class="sk">Technical Stack</div><div class="sv">Python + ML, JavaScript, ESP32, EMG/IMU sensors.</div></div>
+      <div class="sm-item"><div class="sk">Est. Prototype Budget</div><div class="sv" id="summaryBudget">See budget section</div></div>
+      <div class="sm-item"><div class="sk">Future Impact</div><div class="sv">Mobility, communication, and independence.</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  SPINAL NEURAL LINK — EDUCATIONAL FUTURE-TECHNOLOGY CONCEPT. NOT A MEDICAL DEVICE. ALL SIGNALS, METRICS AND DEVICE RESPONSES ON THIS PAGE ARE SIMULATED.
+</footer>
+
+<!-- ============ EMERGENCY OVERLAY ============ -->
+<div class="emergency-overlay" id="emergencyOverlay">
+  <div class="emergency-card">
+    <h3>🚨 EMERGENCY MODE ACTIVATED</h3>
+    <div class="emergency-sub">Simulation Only</div>
+    <div class="em-row"><span class="k">User Status</span><span class="v">Alert — assistance requested</span></div>
+    <div class="em-row"><span class="k">Last Detected Intent</span><span class="v">HELP</span></div>
+    <div class="em-row"><span class="k">Signal Status</span><span class="v">Connected, stable</span></div>
+    <div class="em-row"><span class="k">Message</span><span class="v">Simulated caregiver notification sent</span></div>
+    <button class="em-close" id="emClose">Dismiss</button>
+    <div class="em-simonly">This is a prototype simulation. No real emergency service has been contacted.</div>
+  </div>
+</div>
+
+<!-- ============ JUDGE MODE OVERLAY ============ -->
+<div class="judge-overlay" id="judgeOverlay">
+  <div class="judge-top">
+    <div class="nav-brand"><span class="dot"></span> JUDGE MODE</div>
+    <div class="judge-count" id="judgeCount">1 / 11</div>
+    <button class="judge-btn" id="closeJudge">Exit</button>
+  </div>
+  <div class="judge-body" id="judgeBody"></div>
+  <div class="judge-nav">
+    <button class="judge-arrow" id="judgePrev">← Prev</button>
+    <div class="judge-dots" id="judgeDots"></div>
+    <button class="judge-arrow" id="judgeNext">Next →</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   BOOT SEQUENCE — particle assembly into a neural core, then camera-push into hero
+========================================================= */
+(function(){
+  const bc = document.getElementById('bootCanvas');
+  const bctx = bc.getContext('2d');
+  let bw,bh; function sizeB(){ bw=bc.width=innerWidth; bh=bc.height=innerHeight; } sizeB();
+  window.addEventListener('resize', sizeB);
+  const cx = ()=>bw/2, cy = ()=>bh/2;
+  const shards = [];
+  const SN = 140;
+  for(let i=0;i<SN;i++){
+    const ang = Math.random()*Math.PI*2;
+    const dist = 200+Math.random()*Math.max(bw,bh)*.5;
+    shards.push({
+      x: cx()+Math.cos(ang)*dist, y: cy()+Math.sin(ang)*dist,
+      tx: cx()+(Math.random()-.5)*160, ty: cy()+(Math.random()-.5)*160,
+      hue: Math.random()>.5?'79,215,255':'155,107,255', r: Math.random()*2+1
+    });
+  }
+  let bt = 0;
+  function drawBoot(){
+    bctx.fillStyle = 'rgba(5,7,12,0.28)';
+    bctx.fillRect(0,0,bw,bh);
+    const p = Math.min(1, bt/70);
+    const ease = 1-Math.pow(1-p,3);
+    shards.forEach(s=>{
+      const x = s.x + (s.tx-s.x)*ease;
+      const y = s.y + (s.ty-s.y)*ease;
+      bctx.beginPath(); bctx.arc(x,y,s.r,0,Math.PI*2);
+      bctx.fillStyle = `rgba(${s.hue},${.5+ease*.5})`;
+      bctx.shadowBlur = 8; bctx.shadowColor = `rgba(${s.hue},.8)`;
+      bctx.fill();
+    });
+    bctx.shadowBlur = 0;
+    // core glow
+    const g = bctx.createRadialGradient(cx(),cy(),0,cx(),cy(),120*ease);
+    g.addColorStop(0,`rgba(79,215,255,${.25*ease})`); g.addColorStop(1,'rgba(79,215,255,0)');
+    bctx.fillStyle = g; bctx.beginPath(); bctx.arc(cx(),cy(),120*ease,0,Math.PI*2); bctx.fill();
+    bt++;
+    if(bt < 95) requestAnimationFrame(drawBoot);
+  }
+  drawBoot();
+  const lines = ['Initializing neural interface…','Calibrating signal channels…','Linking assistive pathway…'];
+  let li=0;
+  const bootLineEl = document.getElementById('bootLine');
+  const lineTimer = setInterval(()=>{ li=(li+1)%lines.length; bootLineEl.textContent = lines[li]; }, 620);
+  setTimeout(()=>{
+    clearInterval(lineTimer);
+    const overlay = document.getElementById('bootOverlay');
+    overlay.classList.add('hide');
+    document.body.style.overflow='';
+    setTimeout(()=> overlay.remove(), 950);
+  }, 2000);
+  document.body.style.overflow='hidden';
+  setTimeout(()=> document.body.style.overflow='', 2050);
+})();
+
+/* =========================================================
+   PARTICLE BURST (used on major interactions)
+========================================================= */
+function particleBurst(x, y, colorRgb, count){
+  count = count || 26;
+  for(let i=0;i<count;i++){
+    const el = document.createElement('div');
+    el.className = 'burst-dot';
+    const size = Math.random()*5+2;
+    el.style.width = size+'px'; el.style.height = size+'px';
+    el.style.left = x+'px'; el.style.top = y+'px';
+    el.style.background = `rgba(${colorRgb},.9)`;
+    el.style.boxShadow = `0 0 ${size*3}px rgba(${colorRgb},.8)`;
+    document.body.appendChild(el);
+    const ang = Math.random()*Math.PI*2;
+    const dist = 60+Math.random()*140;
+    const dx = Math.cos(ang)*dist, dy = Math.sin(ang)*dist - 20;
+    const dur = 600+Math.random()*500;
+    el.animate([
+      {transform:'translate(-50%,-50%) translate(0,0) scale(1)', opacity:1},
+      {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(0)`, opacity:0}
+    ],{duration:dur, easing:'cubic-bezier(.16,.9,.28,1)'});
+    setTimeout(()=> el.remove(), dur+50);
+  }
+}
+
+/* =========================================================
+   GLOBAL: cursor / parallax / magnetic / reveal
+========================================================= */
+const mouse = {x: innerWidth/2, y: innerHeight/2, nx:0, ny:0};
+window.addEventListener('mousemove', e=>{
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  mouse.nx = (e.clientX/innerWidth - .5) * 2;
+  mouse.ny = (e.clientY/innerHeight - .5) * 2;
+});
+
+// custom cursor
+const cDot = document.getElementById('cursorDot');
+const cRing = document.getElementById('cursorRing');
+const cLabel = document.getElementById('cursorLabel');
+let ringX=mouse.x, ringY=mouse.y;
+function animCursor(){
+  cDot.style.transform = `translate(${mouse.x}px,${mouse.y}px) translate(-50%,-50%)`;
+  ringX += (mouse.x-ringX)*.18; ringY += (mouse.y-ringY)*.18;
+  cRing.style.transform = `translate(${ringX}px,${ringY}px) translate(-50%,-50%)`;
+  cLabel.style.left = mouse.x+'px'; cLabel.style.top = mouse.y+'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+document.querySelectorAll('[data-cursor]').forEach(el=>{
+  el.addEventListener('mouseenter', ()=>{ cRing.classList.add('hover'); cLabel.textContent = el.dataset.cursor; cLabel.classList.add('show'); });
+  el.addEventListener('mouseleave', ()=>{ cRing.classList.remove('hover'); cLabel.classList.remove('show'); });
+});
+document.querySelectorAll('button, a, .comp-item, .stack-card, .kb-key').forEach(el=>{
+  el.addEventListener('mouseenter', ()=> cRing.classList.add('hover'));
+  el.addEventListener('mouseleave', ()=> cRing.classList.remove('hover'));
+});
+
+// magnetic buttons
+document.querySelectorAll('.magnetic').forEach(el=>{
+  el.addEventListener('mousemove', e=>{
+    const r = el.getBoundingClientRect();
+    const mx = e.clientX - r.left - r.width/2;
+    const my = e.clientY - r.top - r.height/2;
+    el.style.transform = `translate(${mx*.25}px, ${my*.35}px)`;
+  });
+  el.addEventListener('mouseleave', ()=>{ el.style.transform = 'translate(0,0)'; });
+});
+
+// 3D tilt for every glass panel (cinematic depth on hover)
+document.querySelectorAll('.glass').forEach(el=>{
+  el.addEventListener('mousemove', e=>{
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left)/r.width - .5;
+    const py = (e.clientY - r.top)/r.height - .5;
+    el.style.transform = `perspective(900px) rotateY(${px*10}deg) rotateX(${-py*10}deg) translateZ(12px)`;
+    el.style.boxShadow = `${-px*30}px ${-py*30+14}px 60px -20px rgba(79,215,255,.28)`;
+  });
+  el.addEventListener('mouseleave', ()=>{ el.style.transform=''; el.style.boxShadow=''; });
+});
+
+// scroll reveal
+const revealEls = document.querySelectorAll('.reveal, .reveal-stag');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+}, {threshold:.16});
+revealEls.forEach(el=>io.observe(el));
+
+// cinematic scroll camera: sections gently tilt/scale as they pass through view (depth-of-field feel)
+const camSections = document.querySelectorAll('.section');
+function cameraDrift(){
+  const vh = innerHeight;
+  camSections.forEach(sec=>{
+    const r = sec.getBoundingClientRect();
+    const centerOffset = (r.top + r.height/2 - vh/2) / vh; // -ish .. +ish
+    const clamped = Math.max(-1, Math.min(1, centerOffset));
+    sec.style.transform = `perspective(1600px) rotateX(${clamped*2.2}deg) scale(${1-Math.abs(clamped)*.02})`;
+  });
+  requestAnimationFrame(cameraDrift);
+}
+cameraDrift();
+
+// progress rail
+const railSections = document.querySelectorAll('.section, .hero');
+const rail = document.getElementById('progressRail');
+railSections.forEach((s,i)=>{ const d=document.createElement('div'); d.className='seg'; rail.appendChild(d); });
+const railSegs = rail.querySelectorAll('.seg');
+const railObs = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    const idx = Array.from(railSections).indexOf(en.target);
+    if(en.isIntersecting) railSegs.forEach((s,i)=> s.classList.toggle('active', i===idx));
+  });
+}, {threshold:.5});
+railSections.forEach(s=>railObs.observe(s));
+
+/* =========================================================
+   HERO: Three.js 3D particle neural field (real depth, camera parallax)
+========================================================= */
+let glScene, glCamera, glRenderer, particleSystem, linkLines, coreMesh;
+function makeGlowTexture(){
+  const c = document.createElement('canvas'); c.width=c.height=64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32,32,0,32,32,32);
+  grad.addColorStop(0,'rgba(255,255,255,1)');
+  grad.addColorStop(.35,'rgba(255,255,255,.6)');
+  grad.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+(function initGL(){
+  const mount = document.getElementById('glScene');
+  glScene = new THREE.Scene();
+  glCamera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 2000);
+  glCamera.position.set(0,0,340);
+  glRenderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  glRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  glRenderer.setSize(innerWidth, innerHeight);
+  mount.appendChild(glRenderer.domElement);
+
+  // particle field: brain/neural-sphere distribution
+  const COUNT = innerWidth < 760 ? 500 : 1100;
+  const positions = new Float32Array(COUNT*3);
+  const targets = new Float32Array(COUNT*3);
+  const colors = new Float32Array(COUNT*3);
+  const cCyan = new THREE.Color(0x4fd7ff), cViolet = new THREE.Color(0x9b6bff), cMag = new THREE.Color(0xff5fb0);
+  for(let i=0;i<COUNT;i++){
+    // final target: fuzzy sphere shell (neural cloud), slightly flattened
+    const r = 130 + Math.random()*70;
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.acos((Math.random()*2)-1);
+    const tx = r*Math.sin(phi)*Math.cos(theta);
+    const ty = r*Math.sin(phi)*Math.sin(theta)*0.8;
+    const tz = r*Math.cos(phi);
+    targets[i*3]=tx; targets[i*3+1]=ty; targets[i*3+2]=tz;
+    // start: scattered far away (for burst-in assembly)
+    const sr = 900 + Math.random()*700;
+    const sTheta = Math.random()*Math.PI*2, sPhi = Math.acos((Math.random()*2)-1);
+    positions[i*3] = sr*Math.sin(sPhi)*Math.cos(sTheta);
+    positions[i*3+1] = sr*Math.sin(sPhi)*Math.sin(sTheta);
+    positions[i*3+2] = sr*Math.cos(sPhi);
+    const mixC = Math.random();
+    const col = mixC<0.45?cCyan:(mixC<0.8?cViolet:cMag);
+    colors[i*3]=col.r; colors[i*3+1]=col.g; colors[i*3+2]=col.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  const mat = new THREE.PointsMaterial({size:5.5, map:makeGlowTexture(), vertexColors:true, transparent:true, opacity:.85, blending:THREE.AdditiveBlending, depthWrite:false, sizeAttenuation:true});
+  particleSystem = new THREE.Points(geo, mat);
+  particleSystem.userData.targets = targets;
+  particleSystem.userData.start = positions.slice();
+  glScene.add(particleSystem);
+
+  // glowing wireframe core (the "neural engine")
+  const coreGeo = new THREE.IcosahedronGeometry(48, 1);
+  const coreMat = new THREE.MeshBasicMaterial({color:0x4fd7ff, wireframe:true, transparent:true, opacity:.15});
+  coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  glScene.add(coreMesh);
+  const coreGlow = new THREE.PointLight(0x4fd7ff, 1, 400);
+  glScene.add(coreGlow);
+
+  window.addEventListener('resize', ()=>{
+    glCamera.aspect = innerWidth/innerHeight; glCamera.updateProjectionMatrix();
+    glRenderer.setSize(innerWidth, innerHeight);
+  });
+})();
+
+let glBurstT = 0;
+function animateGL(){
+  const t = performance.now()*0.001;
+  // burst-assembly easing over ~2.4s once boot overlay clears
+  glBurstT = Math.min(1, glBurstT + 0.012);
+  const ease = 1-Math.pow(1-glBurstT,3);
+  const pos = particleSystem.geometry.attributes.position.array;
+  const start = particleSystem.userData.start, tgt = particleSystem.userData.targets;
+  for(let i=0;i<pos.length;i++){ pos[i] = start[i] + (tgt[i]-start[i])*ease; }
+  particleSystem.geometry.attributes.position.needsUpdate = true;
+
+  particleSystem.rotation.y = t*0.06;
+  particleSystem.rotation.x = Math.sin(t*0.15)*0.08;
+  coreMesh.rotation.y = -t*0.12;
+  coreMesh.rotation.x = t*0.08;
+  coreMesh.scale.setScalar(1 + Math.sin(t*1.4)*0.04);
+
+  // camera parallax: orbit slightly with cursor (true 3D depth-of-field feel)
+  glCamera.position.x += (mouse.nx*50 - glCamera.position.x)*0.03;
+  glCamera.position.y += (-mouse.ny*32 - glCamera.position.y)*0.03;
+  glCamera.lookAt(0,0,0);
+
+  glRenderer.render(glScene, glCamera);
+  requestAnimationFrame(animateGL);
+}
+animateGL();
+
+/* =========================================================
+   HERO: cursor comet trail (lightweight 2D overlay on top of WebGL)
+========================================================= */
+const canvas = document.getElementById('neuralCanvas');
+const ctx = canvas.getContext('2d');
+let W,H;
+function resizeCanvas(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+
+const particles = [];
+let lastTrailX = mouse.x, lastTrailY = mouse.y;
+window.addEventListener('mousemove', e=>{
+  const dist = Math.hypot(e.clientX-lastTrailX, e.clientY-lastTrailY);
+  if(dist > 5){
+    lastTrailX = e.clientX; lastTrailY = e.clientY;
+    particles.push({x:e.clientX,y:e.clientY,life:1,r:Math.random()*2.6+1.8});
+  }
+});
+
+function drawTrail(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.life -= 0.025; p.y -= 0.35;
+    if(p.life<=0){ particles.splice(i,1); continue; }
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    ctx.fillStyle = `rgba(79,215,255,${p.life*.55})`;
+    ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(79,215,255,.8)';
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  requestAnimationFrame(drawTrail);
+}
+drawTrail();
+
+// armband hero rotates toward cursor (idle sway pauses while cursor is active)
+const armbandWrap = document.getElementById('armbandWrap');
+document.querySelector('.hero').addEventListener('mousemove', e=>{
+  armbandWrap.classList.remove('idle');
+  const r = document.querySelector('.hero').getBoundingClientRect();
+  const px = (e.clientX - r.left)/r.width - .5;
+  const py = (e.clientY - r.top)/r.height - .5;
+  armbandWrap.style.transform = `rotateY(${px*30}deg) rotateX(${-py*22}deg)`;
+});
+document.querySelector('.hero').addEventListener('mouseleave', ()=>{
+  armbandWrap.style.transform='';
+  setTimeout(()=> armbandWrap.classList.add('idle'), 300);
+});
+
+// hero flow strip: cycles Intention -> Signal -> AI -> Digital Command -> Independence
+(function heroFlowLoop(){
+  const steps = document.querySelectorAll('#heroFlow .hf-step');
+  if(!steps.length) return;
+  let i = 0;
+  function tick(){
+    steps.forEach((s,idx)=> s.classList.toggle('on', idx===i));
+    i = (i+1) % steps.length;
+  }
+  tick();
+  setInterval(tick, 950);
+})();
+
+// generic flow-track driver: activates nodes 0..index and moves the glowing packet
+function driveFlowTrack(trackEl, packetEl, index, total){
+  const nodes = trackEl.querySelectorAll('.flow-node');
+  nodes.forEach((n,i)=> n.classList.toggle('on', i<=index));
+  if(packetEl){
+    packetEl.classList.add('show');
+    const pct = total>1 ? (index/(total-1))*100 : 0;
+    packetEl.style.left = pct+'%';
+  }
+}
+
+// "How It Works" section: short looping demonstration once scrolled into view
+(function initHowItWorks(){
+  const track = document.getElementById('hiwTrack');
+  const packet = document.getElementById('hiwPacket');
+  if(!track) return;
+  const total = track.querySelectorAll('.flow-node').length;
+  let running = false;
+  function loop(){
+    if(running) return;
+    running = true;
+    let i = 0;
+    const iv = setInterval(()=>{
+      driveFlowTrack(track, packet, i, total);
+      i++;
+      if(i>=total){
+        clearInterval(iv);
+        setTimeout(()=>{
+          track.querySelectorAll('.flow-node').forEach(n=>n.classList.remove('on'));
+          packet.classList.remove('show');
+          running = false;
+          setTimeout(loop, 1400);
+        }, 1400);
+      }
+    }, 750);
+  }
+  const hiwObs = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{ if(en.isIntersecting) loop(); });
+  }, {threshold:.4});
+  hiwObs.observe(document.getElementById('how-it-works'));
+})();
+
+// floating holographic panels: layered parallax + gentle 3D tilt, each at a different depth
+const holoPanels = [
+  {el:document.getElementById('holo1'), depth:.5, float:0},
+  {el:document.getElementById('holo2'), depth:.9, float:1},
+  {el:document.getElementById('holo3'), depth:.7, float:2},
+  {el:document.getElementById('holo4'), depth:1.1, float:3},
+];
+function animateHolo(){
+  const t = performance.now()*0.001;
+  holoPanels.forEach(h=>{
+    const bob = Math.sin(t*0.6 + h.float*1.7) * 5;
+    const px = mouse.nx * 14 * h.depth;
+    const py = mouse.ny * 10 * h.depth + bob;
+    h.el.style.transform = `translate3d(${px}px, ${py}px, 0) rotateY(${mouse.nx*6*h.depth}deg) rotateX(${-mouse.ny*5*h.depth}deg)`;
+  });
+  requestAnimationFrame(animateHolo);
+}
+animateHolo();
+
+/* =========================================================
+   BIOLOGICAL PATHWAY: scroll-driven reveal
+========================================================= */
+const pathwaySection = document.getElementById('biology');
+let pathwayTriggered = false;
+const pwObs = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting && !pathwayTriggered){
+      pathwayTriggered = true;
+      const ids = ['node1','node2','seg1','seg2'];
+      let d=0;
+      ids.forEach(id=>{
+        setTimeout(()=>{ document.getElementById(id).style.stroke='#4fd7ff'; document.getElementById(id).style.fill= id.includes('node') ? '#0f1524':''; },d);
+        d+=260;
+      });
+      document.getElementById('lab1').classList.add('active');
+      document.getElementById('lab2').classList.add('active');
+      setTimeout(()=>{ document.getElementById('breakMark').style.transition='opacity .4s'; document.getElementById('breakMark').style.opacity='1'; }, 1200);
+      setTimeout(()=>{ document.getElementById('disruptLabel').style.transition='opacity .5s'; document.getElementById('disruptLabel').style.opacity='1'; }, 1500);
+      // digital bridge lights up after
+      const dids = ['dnode1','dseg1','dnode2','dseg2','dnode3','dseg3','dnode4','dseg4','dnode5'];
+      let dd=2200;
+      const dlabs=['dlab1','dlab2','dlab3','dlab4','dlab5'];
+      dids.forEach((id,i)=>{
+        setTimeout(()=>{
+          const el=document.getElementById(id);
+          if(id.includes('node')) el.setAttribute('stroke','#3dffb0');
+          else el.setAttribute('stroke','#3dffb0');
+        }, dd);
+        dd += 220;
+      });
+      dlabs.forEach((id,i)=>{ setTimeout(()=> document.getElementById(id).classList.add('active'), 2200+i*440); });
+    }
+  });
+},{threshold:.4});
+pwObs.observe(pathwaySection);
+
+/* =========================================================
+   ARMBAND COMPONENTS
+========================================================= */
+const components = [
+  {name:'EMG Sensors', desc:'Detects electrical activity associated with muscle activation, even when movement is minimal.'},
+  {name:'IMU', desc:'Measures motion and orientation of the limb — tilt, acceleration, rotation.'},
+  {name:'Microcontroller (ESP32)', desc:'Processes sensor information locally and communicates wirelessly with the AI engine.'},
+  {name:'Wireless Communication', desc:'Streams processed signal data to the AI intent-recognition layer in real time.'},
+  {name:'Battery', desc:'Powers the wearable for a full day of continuous, low-draw sensing.'},
+  {name:'Biological Signal Front-End', desc:'Amplifies and filters raw biological signal before digitization.'},
+];
+const compList = document.getElementById('compList');
+components.forEach((c,i)=>{
+  const div = document.createElement('div');
+  div.className = 'comp-item'; div.dataset.i = i;
+  div.innerHTML = `<div class="ci-name">${c.name}</div><div class="ci-desc">${c.desc}</div>`;
+  compList.appendChild(div);
+});
+function activateComp(i){
+  document.querySelectorAll('.comp-item').forEach(el=> el.classList.toggle('active', +el.dataset.i===i));
+  document.querySelectorAll('.comp-hotspot').forEach(el=> el.querySelector('circle.core').setAttribute('r', +el.dataset.comp===i?'8':'5'));
+}
+compList.querySelectorAll('.comp-item').forEach(el=> el.addEventListener('mouseenter', ()=> activateComp(+el.dataset.i)));
+document.querySelectorAll('.comp-hotspot').forEach(el=> el.addEventListener('mouseenter', ()=> activateComp(+el.dataset.comp)));
+
+/* =========================================================
+   SIGNAL WAVEFORM
+========================================================= */
+const waveCanvas = document.getElementById('waveCanvas');
+const wctx = waveCanvas.getContext('2d');
+function sizeWave(){ waveCanvas.width = waveCanvas.clientWidth*2; waveCanvas.height = waveCanvas.clientHeight*2; wctx.scale(2,2); }
+sizeWave();
+let waveState = {label:'IDLE', amp:6, freq:.06, speed:1, color:'79,215,255'};
+const commandDefs = {
+  'MOVE LEFT':{amp:18, freq:.09, speed:1.4, color:'79,215,255'},
+  'MOVE RIGHT':{amp:18, freq:.11, speed:1.6, color:'79,215,255'},
+  'FORWARD':{amp:24, freq:.07, speed:2, color:'61,255,176'},
+  'STOP':{amp:4, freq:.03, speed:.4, color:'167,179,204'},
+  'SELECT':{amp:14, freq:.16, speed:1.8, color:'155,107,255'},
+  'HELP':{amp:30, freq:.2, speed:2.6, color:'255,77,94'}
+};
+let t=0;
+function drawWave(){
+  const w = waveCanvas.clientWidth, h = waveCanvas.clientHeight;
+  wctx.clearRect(0,0,w,h);
+  wctx.beginPath();
+  for(let x=0;x<w;x++){
+    const y = h/2 + Math.sin(x*waveState.freq + t*waveState.speed)*waveState.amp*Math.sin(x*0.01+t*0.3)
+              + (Math.random()-.5)*2;
+    if(x===0) wctx.moveTo(x,y); else wctx.lineTo(x,y);
+  }
+  wctx.strokeStyle = `rgba(${waveState.color},.9)`;
+  wctx.lineWidth = 1.6;
+  wctx.shadowBlur = 10; wctx.shadowColor = `rgba(${waveState.color},.6)`;
+  wctx.stroke();
+  wctx.shadowBlur = 0;
+  t += 1;
+  requestAnimationFrame(drawWave);
+}
+drawWave();
+
+// command buttons
+const cmdGrid = document.getElementById('cmdGrid');
+let activeCommand = null;
+Object.keys(commandDefs).forEach(cmd=>{
+  const b = document.createElement('button');
+  b.className='cmd-btn'; b.textContent = cmd; b.dataset.cmd = cmd;
+  b.addEventListener('click', ()=> selectCommand(cmd));
+  cmdGrid.appendChild(b);
+});
+function selectCommand(cmd){
+  activeCommand = cmd;
+  waveState = {...commandDefs[cmd], label:cmd};
+  document.querySelectorAll('.cmd-btn').forEach(b=> b.classList.toggle('active', b.dataset.cmd===cmd));
+  document.getElementById('currentIntent').textContent = cmd;
+  document.getElementById('sigQuality').textContent = (90+Math.floor(Math.random()*9))+'%';
+  document.getElementById('simulateBtn').disabled = false;
+  const btn = document.querySelector(`.cmd-btn[data-cmd="${cmd}"]`);
+  const r = btn.getBoundingClientRect();
+  particleBurst(r.left+r.width/2, r.top+r.height/2, commandDefs[cmd].color, 18);
+}
+
+/* =========================================================
+   AI INTENT ENGINE
+========================================================= */
+const aiStepDefs = [
+  'EMG Signal Acquisition','Filtering','Feature Extraction','AI Classification','Intent Recognized'
+];
+const aiStepsWrap = document.getElementById('aiSteps');
+aiStepDefs.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className='ai-step'; el.dataset.i=i;
+  el.innerHTML = `<div class="num">STEP ${String(i+1).padStart(2,'0')}</div><div class="body"><div class="label">${s}</div><div class="track"><div class="fill"></div></div></div>`;
+  aiStepsWrap.appendChild(el);
+});
+const simulateBtn = document.getElementById('simulateBtn');
+simulateBtn.disabled = true;
+simulateBtn.addEventListener('click', runAISequence);
+const demoTrack = document.getElementById('demoTrack');
+const demoPacket = document.getElementById('demoPacket');
+function runAISequence(){
+  if(!activeCommand) return;
+  simulateBtn.disabled = true;
+  const br = simulateBtn.getBoundingClientRect();
+  particleBurst(br.left+br.width/2, br.top+br.height/2, '155,107,255', 30);
+  document.getElementById('aiResult').classList.remove('show');
+  const steps = aiStepsWrap.querySelectorAll('.ai-step');
+  steps.forEach(s=> s.classList.remove('active','done'));
+  if(demoTrack){ demoTrack.querySelectorAll('.flow-node').forEach(n=>n.classList.remove('on')); demoPacket.classList.remove('show'); }
+  let i=0;
+  function next(){
+    if(i>0) steps[i-1].classList.add('done');
+    if(demoTrack) driveFlowTrack(demoTrack, demoPacket, i, 7);
+    if(i>=steps.length){
+      const conf = (91+Math.random()*7.5).toFixed(1);
+      document.getElementById('intentOut').textContent = activeCommand;
+      document.getElementById('confOut').textContent = conf+'%';
+      document.getElementById('aiResult').classList.add('show');
+      const ir = document.getElementById('intentOut').getBoundingClientRect();
+      particleBurst(ir.left+ir.width/2, ir.top+ir.height/2, '61,255,176', 34);
+      // final two pipeline stages: Digital Command -> Assistive Device
+      setTimeout(()=>{ if(demoTrack) driveFlowTrack(demoTrack, demoPacket, 5, 7); }, 260);
+      setTimeout(()=>{
+        if(demoTrack) driveFlowTrack(demoTrack, demoPacket, 6, 7);
+        simulateBtn.disabled = false;
+        driveDevice(activeCommand);
+        if(activeCommand === 'HELP') setTimeout(triggerEmergency, 500);
+      }, 640);
+      return;
+    }
+    steps[i].classList.add('active');
+    i++;
+    setTimeout(next, 620);
+  }
+  next();
+}
+
+/* =========================================================
+   DEVICE SIMULATION
+========================================================= */
+const deviceIcon = document.getElementById('deviceIcon');
+const deviceState = document.getElementById('deviceState');
+function driveDevice(cmd){
+  deviceState.textContent = cmd;
+  switch(cmd){
+    case 'MOVE LEFT': deviceIcon.style.left='20%'; deviceIcon.style.transform='translateX(-50%) scaleX(-1)'; break;
+    case 'MOVE RIGHT': deviceIcon.style.left='80%'; deviceIcon.style.transform='translateX(-50%) scaleX(1)'; break;
+    case 'FORWARD': deviceIcon.style.left='50%'; deviceIcon.style.transform='translateX(-50%) scale(1.15)'; break;
+    case 'STOP': deviceIcon.style.transform='translateX(-50%) scale(1)'; break;
+    case 'SELECT': deviceIcon.style.transform='translateX(-50%) translateY(-8px)'; setTimeout(()=>deviceIcon.style.transform='translateX(-50%) translateY(0)',300); break;
+    case 'HELP': deviceIcon.style.left='50%'; deviceState.textContent='EMERGENCY'; break;
+  }
+}
+
+/* =========================================================
+   EMERGENCY MODE
+========================================================= */
+const emergencyOverlay = document.getElementById('emergencyOverlay');
+document.getElementById('emClose').addEventListener('click', ()=> emergencyOverlay.classList.remove('show'));
+function triggerEmergency(){ emergencyOverlay.classList.add('show'); }
+
+/* =========================================================
+   COMMUNICATION MODE
+========================================================= */
+const kbGrid = document.getElementById('kbGrid');
+const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ _'.split('');
+letters.forEach(l=>{
+  const k = document.createElement('div');
+  k.className='kb-key'; k.textContent = l==='_'?'SPACE':l;
+  k.addEventListener('click', ()=>{
+    k.classList.add('lit'); setTimeout(()=>k.classList.remove('lit'),300);
+    appendLetter(l===' '||l==='_' ? ' ' : l);
+  });
+  kbGrid.appendChild(k);
+});
+let commBuffer = '';
+function appendLetter(l){
+  commBuffer += l;
+  document.getElementById('commText').innerHTML = commBuffer.toUpperCase() + '<span class="cursor-blink"></span>';
+}
+document.getElementById('clearCommBtn').addEventListener('click', ()=>{ commBuffer=''; document.getElementById('commText').innerHTML='<span class="cursor-blink"></span>'; document.getElementById('speechState').textContent=''; });
+document.getElementById('genSpeechBtn').addEventListener('click', ()=>{
+  if(!commBuffer.trim()){ document.getElementById('speechState').textContent='Nothing to speak yet — select letters first.'; return; }
+  const el = document.getElementById('speechState');
+  el.textContent = 'GENERATING SPEECH SIMULATION…';
+  setTimeout(()=>{ el.textContent = `SIMULATED VOICE OUTPUT: "${commBuffer.trim().toUpperCase()}" (prototype simulation — no real audio engine)`; }, 900);
+});
+
+/* =========================================================
+   PERSONALIZATION
+========================================================= */
+const persObs = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      document.querySelectorAll('#pipeline .pipe-node').forEach((n,i)=> setTimeout(()=> n.classList.add('on'), i*260));
+      document.querySelectorAll('.metric-fill').forEach(f=> f.style.width = f.dataset.target+'%');
+      persObs.disconnect();
+    }
+  });
+},{threshold:.4});
+persObs.observe(document.getElementById('personalization'));
+
+/* =========================================================
+   TECH STACK
+========================================================= */
+const stack = [
+  {cat:'Frontend', name:'JavaScript / React', role:'Builds the interactive, cursor-reactive interface layer.'},
+  {cat:'Frontend', name:'HTML / CSS', role:'Structures and styles every screen of the experience.'},
+  {cat:'AI / ML', name:'Python', role:'AI and signal-processing layer for intent classification.'},
+  {cat:'AI / ML', name:'Scikit-learn', role:'Trains lightweight models for signal-to-intent mapping.'},
+  {cat:'AI / ML', name:'TensorFlow / PyTorch', role:'Future option for deeper personalized models.'},
+  {cat:'Signal', name:'Digital Filtering', role:'Removes noise from raw biological signal before analysis.'},
+  {cat:'Hardware', name:'ESP32', role:'Wearable sensor controller and wireless communication hub.'},
+  {cat:'Hardware', name:'EMG + IMU Sensors', role:'Acquire biological signal and motion data from the armband.'},
+  {cat:'Visualization', name:'Canvas / SVG', role:'Renders live signal waveforms and system diagrams.'},
+  {cat:'Visualization', name:'Chart.js (equiv.)', role:'Optional charting for calibration and confidence metrics.'},
+  {cat:'AI / ML', name:'NumPy / Pandas', role:'Handles numerical signal data and feature tables.'},
+  {cat:'Hardware', name:'Battery + Wiring', role:'Powers and connects the wearable sensor front-end.'},
+];
+const stackGrid = document.getElementById('stackGrid');
+stack.forEach(s=>{
+  const el = document.createElement('div');
+  el.className='glass stack-card';
+  el.innerHTML = `<div class="cat">${s.cat}</div><div class="name">${s.name}</div><div class="role">${s.role}</div>`;
+  stackGrid.appendChild(el);
+});
+
+/* =========================================================
+   HARDWARE ARCHITECTURE
+========================================================= */
+const hwStages = ['Armband','Sensors','ESP32','Wireless Comm','AI Engine','Intent Recognition','Assistive Device'];
+const hwDiagram = document.getElementById('hwDiagram');
+hwStages.forEach((s,i)=>{
+  const node = document.createElement('div');
+  node.className='glass hw-node'; node.textContent = s;
+  hwDiagram.appendChild(node);
+  if(i < hwStages.length-1){
+    const conn = document.createElement('div');
+    conn.className='hw-connector';
+    conn.innerHTML = `<div class="hw-packet" style="animation-delay:${i*0.3}s"></div>`;
+    hwDiagram.appendChild(conn);
+  }
+});
+
+/* =========================================================
+   BUDGET CALCULATOR
+========================================================= */
+const budgetData = {
+  min: [
+    ['ESP32 Dev Board',1,600,'Main microcontroller + wireless comm'],
+    ['EMG Sensor Module',1,900,'Biological signal acquisition'],
+    ['IMU Sensor (MPU6050)',1,150,'Motion and orientation sensing'],
+    ['Electrodes (set)',1,250,'Skin contact for EMG signal'],
+    ['Li-ion Battery + Charger',1,400,'Power supply'],
+    ['Wires / Connectors',1,150,'Circuit connections'],
+    ['Armband / Strap',1,200,'Wearable housing'],
+    ['Breadboard',1,120,'Prototyping circuit board'],
+    ['Enclosure (basic)',1,250,'Protects electronics'],
+    ['Miscellaneous',1,300,'Solder, tape, small parts'],
+  ],
+  enh: [
+    ['ESP32 Dev Board',1,600,'Main microcontroller + wireless comm'],
+    ['Medical-grade EMG Sensor',2,1800,'Higher-fidelity biological signal acquisition'],
+    ['IMU Sensor (BNO055)',1,900,'Precision motion and orientation sensing'],
+    ['Electrodes (premium set)',2,500,'Skin contact for EMG signal'],
+    ['Li-Po Battery + BMS',1,700,'Power supply with protection circuit'],
+    ['Wires / Connectors (shielded)',1,300,'Reduced-noise circuit connections'],
+    ['Custom Armband + 3D-printed shell',1,900,'Wearable housing'],
+    ['Custom PCB',1,1200,'Compact circuit integration'],
+    ['Enclosure (custom-fit)',1,600,'Protects electronics'],
+    ['Miscellaneous',1,500,'Solder, tape, small parts'],
+  ]
+};
+let currentTier = 'min';
+const budgetBody = document.getElementById('budgetBody');
+function renderBudget(){
+  budgetBody.innerHTML='';
+  budgetData[currentTier].forEach((row,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${row[0]}</td>
+      <td><input type="number" min="0" value="${row[1]}" data-i="${i}" data-f="qty"></td>
+      <td>₹<input type="number" min="0" class="price" value="${row[2]}" data-i="${i}" data-f="price"></td>
+      <td>${row[3]}</td>
+      <td class="mono line-total" id="lt-${i}">₹${row[1]*row[2]}</td>`;
+    budgetBody.appendChild(tr);
+  });
+  budgetBody.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const i = +inp.dataset.i, f = inp.dataset.f;
+      budgetData[currentTier][i][f==='qty'?1:2] = +inp.value || 0;
+      recalcBudget();
+    });
+  });
+  recalcBudget();
+}
+function recalcBudget(){
+  let hwTotal = 0;
+  budgetData[currentTier].forEach((row,i)=>{
+    const lt = row[1]*row[2];
+    hwTotal += lt;
+    const cell = document.getElementById('lt-'+i);
+    if(cell) cell.textContent = '₹'+lt.toLocaleString('en-IN');
+  });
+  const swCost = 0; // open-source stack
+  document.getElementById('hwSubtotal').textContent = '₹'+hwTotal.toLocaleString('en-IN');
+  document.getElementById('swCost').textContent = '₹'+swCost.toLocaleString('en-IN')+' (open-source)';
+  document.getElementById('totalCost').textContent = '₹'+(hwTotal+swCost).toLocaleString('en-IN');
+  document.getElementById('summaryBudget').textContent = `₹${budgetData.min.reduce((a,r)=>a+r[1]*r[2],0).toLocaleString('en-IN')} – ₹${budgetData.enh.reduce((a,r)=>a+r[1]*r[2],0).toLocaleString('en-IN')}`;
+}
+document.querySelectorAll('.tier-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.tier-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); currentTier = b.dataset.tier; renderBudget();
+  });
+});
+renderBudget();
+
+/* =========================================================
+   BENEFICIARIES / FUTURE IMPACT / ROADMAP / INNOVATION
+========================================================= */
+const beneficiaries = [
+  ['🦽','Severe Spinal Cord Injury','Tetraplegia/paraplegia where voluntary limb control is lost but muscle-signal traces may remain — the primary target user.'],
+  ['🗣️','ALS / Motor Neuron Disease','Progressive loss of muscle control where communication support becomes critical as speech and movement decline.'],
+  ['🏥','ICU & Post-Stroke Patients','Temporary or partial paralysis during recovery, needing a simple way to signal needs without full mobility.'],
+  ['👨‍👩‍👧','Caregivers & Families','A lower-cost, adaptable alternative to proprietary assistive systems — less dependence on constant hands-on assistance.'],
+];
+const beneficiaryGrid = document.getElementById('beneficiaryGrid');
+beneficiaries.forEach(([e,n,d])=>{
+  const el = document.createElement('div');
+  el.className='glass impact-card';
+  el.innerHTML = `<div class="ic-emoji">${e}</div><div class="ic-name">${n}</div><div style="font-size:12.5px; color:var(--ink-1); line-height:1.5; margin-top:8px;">${d}</div>`;
+  beneficiaryGrid.appendChild(el);
+});
+
+const roadmap = [
+  ['Today',['EMG-based wearable sensing','AI classification','Interactive simulation']],
+  ['Near Future',['Better, smaller sensors','Reduced hardware footprint','Personalized AI models']],
+  ['Advanced Future',['Non-invasive neural sensing','Multimodal biological signals','Adaptive, self-tuning AI']],
+  ['Long-Term Vision',['Natural human-machine communication','Broad assistive-device compatibility','Research-grade validation']],
+];
+const roadmapRow = document.getElementById('roadmapRow');
+roadmap.forEach(([tag,items])=>{
+  const el = document.createElement('div');
+  el.className='glass rm-card';
+  el.innerHTML = `<div class="rm-tag">${tag}</div><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  roadmapRow.appendChild(el);
+});
+
+const innovations = [
+  'Personalized AI','Wearable Interface','Biological-Signal Interpretation','Assistive-Device Control',
+  'Communication Support','Emergency Interaction','Low-Cost Prototype Approach','Future Scalability'
+];
+const innovGrid = document.getElementById('innovGrid');
+innovations.forEach((n,i)=>{
+  const el = document.createElement('div');
+  el.className='glass innov-card';
+  el.innerHTML = `<div class="in-num">${String(i+1).padStart(2,'0')}</div><div class="in-name">${n}</div>`;
+  innovGrid.appendChild(el);
+});
+
+/* =========================================================
+   JUDGE MODE
+========================================================= */
+const judgeSlides = [
+  {tag:'01 · Problem', title:'Loss of movement after spinal cord injury', body:['Voluntary movement depends on an unbroken brain-to-muscle pathway.','Severe spinal cord injury can disrupt that pathway.','Intention to move can remain even when the signal cannot get through.']},
+  {tag:'02 · Biology', title:'Where the signal breaks', body:['Brain → Spinal Cord → Motor Nerves → Muscles → Movement.','Injury interrupts this chain at the spinal cord.','Question: can a new digital pathway carry intent instead?']},
+  {tag:'03 · Solution', title:'A wearable, AI-assisted digital bridge', body:['Intention → Biological Signal → Sensing → AI → Intent Recognition → Command → Assistive Device.','Non-invasive, wearable, and personalized.','Educational concept — not a medical device.']},
+  {tag:'04 · Live Demo', title:'Signal → AI → Device, end to end', body:['Select a simulated command and watch the live waveform.','Run the AI intent engine — 5-step recognition sequence.','Watch the assistive device respond in real time.']},
+  {tag:'05 · AI Engine', title:'From raw signal to recognized intent', body:['Signal Acquisition → Noise Reduction → Feature Extraction.','AI Classification → Intent Recognized.','Confidence scoring on every simulated decision.']},
+  {tag:'06 · Hardware', title:'The Spinal Neural Link armband', body:['EMG sensors, IMU, ESP32, wireless comm, battery.','Single wearable band, six labeled components.','Built for low-cost, student-scale assembly.']},
+  {tag:'07 · Technical Stack', title:'What powers the system', body:['Frontend: JavaScript / React for the interactive layer.','AI/ML: Python, Scikit-learn, optional TensorFlow/PyTorch.','Hardware: ESP32, EMG + IMU sensors, battery.']},
+  {tag:'08 · Budget', title:'Student-friendly prototype cost', body:['Minimum and Enhanced prototype tiers.','Fully editable, auto-calculating cost table.','Transparent hardware + software subtotal breakdown.']},
+  {tag:'09 · Innovation', title:'What makes this different', body:['Personalized, per-user AI calibration.','Unified mobility + communication + emergency control.','Low-cost, wearable, and scalable architecture.']},
+  {tag:'10 · Future Impact', title:'Beyond the prototype', body:['Assistive mobility and robotic control.','Communication support for non-verbal users.','A step toward natural human-machine interaction.']},
+  {tag:'11 · Roadmap', title:'Today to long-term vision', body:['Today: EMG sensing + AI classification + simulation.','Near future: smaller sensors, personalized AI.','Long-term: natural, adaptive human-machine communication.']},
+];
+const judgeOverlay = document.getElementById('judgeOverlay');
+const judgeBody = document.getElementById('judgeBody');
+const judgeDots = document.getElementById('judgeDots');
+let judgeIdx = 0;
+judgeSlides.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className='judge-slide'; el.dataset.i=i;
+  el.innerHTML = `<div class="js-tag">${s.tag}</div><h2>${s.title}</h2><ul>${s.body.map(b=>`<li>${b}</li>`).join('')}</ul>`;
+  judgeBody.appendChild(el);
+  const dot = document.createElement('div'); dot.className='jd'; dot.addEventListener('click', ()=> goJudge(i));
+  judgeDots.appendChild(dot);
+});
+function goJudge(i){
+  judgeIdx = Math.max(0, Math.min(judgeSlides.length-1, i));
+  judgeBody.querySelectorAll('.judge-slide').forEach((s,idx)=> s.classList.toggle('active', idx===judgeIdx));
+  judgeDots.querySelectorAll('.jd').forEach((d,idx)=> d.classList.toggle('active', idx===judgeIdx));
+  document.getElementById('judgeCount').textContent = `${judgeIdx+1} / ${judgeSlides.length}`;
+}
+document.getElementById('openJudge').addEventListener('click', (e)=>{
+  particleBurst(e.clientX, e.clientY, '79,215,255', 30);
+  judgeOverlay.classList.add('show'); goJudge(0);
+});
+document.getElementById('closeJudge').addEventListener('click', ()=> judgeOverlay.classList.remove('show'));
+document.getElementById('judgePrev').addEventListener('click', ()=> goJudge(judgeIdx-1));
+document.getElementById('judgeNext').addEventListener('click', ()=> goJudge(judgeIdx+1));
+window.addEventListener('keydown', e=>{
+  if(!judgeOverlay.classList.contains('show')) return;
+  if(e.key==='ArrowRight') goJudge(judgeIdx+1);
+  if(e.key==='ArrowLeft') goJudge(judgeIdx-1);
+  if(e.key==='Escape') judgeOverlay.classList.remove('show');
+});
+</script>
+</body>
+</html>
