@@ -1,217 +1,338 @@
-# 🧠 SPINAL NEURAL LINK
+ <div align="center">
 
-### Reimagining Mobility Through Human-Machine Interaction
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:050B1F,40:123B69,75:087FBA,100:00E5FF&height=230&section=header&text=SPINAL%20NEURAL%20LINK&fontSize=43&fontColor=FFFFFF&animation=fadeIn&fontAlignY=38&desc=WEARABLE%20ASSISTIVE%20MOBILITY%20CONTROL%20SYSTEM&descSize=14&descAlignY=60" width="100%"/>
 
+<a href="https://git.io/typing-svg">
+<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=600&size=17&duration=3000&pause=900&color=00E5FF&center=true&vCenter=true&width=650&lines=From+Muscle+Signals+to+Meaningful+Movement;Wearable+Technology+for+Accessible+Mobility;Sensing.+Processing.+Recognising.+Responding." alt="Typing SVG"/>
+</a>
 
+<br/>
 
+![C++](https://img.shields.io/badge/C++-Embedded_Programming-00599C?style=for-the-badge&logo=cplusplus)
+![ESP32](https://img.shields.io/badge/ESP32-Microcontroller-E7352C?style=for-the-badge)
+![Assistive Technology](https://img.shields.io/badge/Assistive-Technology-00BCD4?style=for-the-badge)
+![sEMG](https://img.shields.io/badge/sEMG-Muscle_Sensing-8A5CF6?style=for-the-badge)
 
+<br/>
 
+**Turning muscle activity and movement into meaningful mobility commands.**
 
-\
-
-
----
-
-# ◈ 01. THE PROBLEM
-
-Imagine wanting to move independently but being unable to operate a conventional wheelchair joystick because of physical limitations.
-
-For individuals affected by paralysis, everyday mobility can become challenging. Depending on the type and extent of paralysis, some individuals may retain limited voluntary muscle activity, while others may have very little or no voluntary movement in affected areas.
-
-Conventional mobility interfaces may not always accommodate these different physical abilities.
-
-**What if we could explore another way of controlling mobility devices using the body's available movement signals?**
-
-This is the problem that inspired Spinal Neural Link.
+</div>
 
 ---
 
-# 🧠 02. OUR VISION
+## 🧠 01. The Vision
 
-> Technology should adapt to people, not force people to adapt to technology.
+What if a small movement could communicate a big intention?
 
-Spinal Neural Link is an assistive-technology prototype developed with the vision of supporting individuals affected by paralysis and mobility impairments.
+For individuals with limited movement, controlling mobility devices through conventional interfaces can be challenging.
 
-The project explores the use of wearable sensors to detect available muscle activity and intentional movements, interpret predefined input patterns, and translate them into mobility-control commands.
+**Spinal Neural Link** explores an alternative approach through wearable sensing technology.
 
-By combining muscle activity sensing, motion detection and embedded processing, the project investigates an alternative approach to human-machine interaction.
+The prototype uses muscle activity and arm movement signals to recognise predefined patterns and translate them into commands for a prototype mobility chair.
 
-### Our mission
+The idea is simple:
 
-- Explore alternative mobility-control methods.
-- Make human-machine interaction more adaptable.
-- Investigate wearable sensor-based interfaces.
-- Encourage accessible and human-centred engineering.
-
-**The objective is not to restore damaged nerves or cure paralysis. It is to explore how technology can work with an individual's available physical abilities.**
+**Sense → Process → Recognise → Respond**
 
 ---
 
-# ⚡ 03. THE SYSTEM WORKFLOW
+## 🎯 02. Project Objective
 
+To develop a wearable assistive-control prototype that explores how muscle signals and movement patterns can be used as an intuitive, hands-free mobility-control interface.
 
+### Key Objectives
+
+- Detect muscle activity using surface electromyography (sEMG).
+- Capture movement and orientation using an inertial measurement unit.
+- Process sensor information using an ESP32.
+- Identify predefined movement patterns.
+- Convert recognised patterns into mobility commands.
+- Demonstrate the commands through a prototype mobility chair.
+
+---
+
+## ⚡ 03. System Architecture
+
+<div align="center">
 
 ```mermaid
 flowchart TD
-    A["🧍 USER WITH PARALYSIS"] --> B["WEARABLE INPUT SYSTEM"]
-
-    B --> C["MUSCLE ACTIVITY SENSOR"]
-    B --> D["MOTION SENSOR"]
-
-    C --> E["ESP32 CONTROLLER"]
+    A["👤 User Movement"] --> B["⌚ Wearable Armband"]
+    B --> C["MyoWare 2.0 sEMG Sensor"]
+    B --> D["MPU6050 IMU Sensor"]
+    C --> E["ESP32"]
     D --> E
-
-    E --> F["SIGNAL PROCESSING"]
-    F --> G["INPUT PATTERN INTERPRETATION"]
-    G --> H["CONTROL COMMAND GENERATION"]
-    H --> I["♿ MOBILITY CHAIR PROTOTYPE"]
-
-    style A fill:#172554,stroke:#22D3EE,color:#fff
-    style B fill:#312E81,stroke:#818CF8,color:#fff
-    style C fill:#172554,stroke:#22D3EE,color:#fff
-    style D fill:#172554,stroke:#22D3EE,color:#fff
-    style E fill:#312E81,stroke:#A78BFA,color:#fff
-    style F fill:#172554,stroke:#22D3EE,color:#fff
-    style G fill:#312E81,stroke:#818CF8,color:#fff
-    style H fill:#172554,stroke:#22D3EE,color:#fff
-    style I fill:#164E63,stroke:#22D3EE,color:#fff
+    E --> F["Signal Processing"]
+    F --> G["Predefined Pattern Recognition"]
+    G --> H["Mobility Command Mapping"]
+    H --> I["Prototype Mobility Chair"]
+    
+    style A fill:#102A43,color:#fff,stroke:#00D4FF
+    style E fill:#075985,color:#fff,stroke:#00E5FF
+    style G fill:#312E81,color:#fff,stroke:#A78BFA
+    style I fill:#064E3B,color:#fff,stroke:#34D399
 ```
 
-**HUMAN INPUT → SENSOR DETECTION → PROCESSING → COMMAND → MOBILITY**
+</div>
+
+### How the System Works
+
+| Stage | Component | Responsibility |
+|---|---|---|
+| 01 | MyoWare 2.0 | Detects muscle activity |
+| 02 | MPU6050 | Measures movement and orientation |
+| 03 | ESP32 | Processes sensor information |
+| 04 | Pattern Recognition | Identifies predefined patterns |
+| 05 | Command Mapping | Converts patterns into commands |
+| 06 | Prototype Chair | Demonstrates mobility control |
 
 ---
 
-# 🔬 04. TECHNOLOGY BEHIND THE PROJECT
+## 🔬 04. The Technology Behind It
 
-### 01 — Surface Electromyography (sEMG)
+### 1. MyoWare 2.0 — Muscle Activity Detection
 
-The MyoWare 2.0 sensor detects electrical activity associated with muscle contractions.
+The MyoWare 2.0 surface EMG sensor detects electrical activity associated with muscle contractions.
 
-- Captures available muscle activity.
-- Provides readings for signal processing.
-- Explores recognition of intentional muscle contractions.
+It provides information about muscle activation without requiring an implanted sensor.
 
-### 02 — Motion Detection (MPU6050)
+**Role:** Muscle activity input.
+
+### 2. MPU6050 — Motion Detection
 
 The MPU6050 combines an accelerometer and gyroscope.
 
-- Measures acceleration.
-- Detects angular movement.
-- Provides movement and orientation information.
+It helps capture information about movement and orientation.
 
-### 03 — Embedded Processing (ESP32)
+**Role:** Movement and orientation input.
 
-The ESP32 acts as the central controller.
+### 3. ESP32 — Processing Unit
 
-- Receives sensor readings.
-- Processes incoming information.
-- Evaluates predefined input patterns.
-- Generates corresponding control commands.
+The ESP32 acts as the central controller of the prototype.
 
-### 04 — Mobility Interface
+It receives sensor information, processes the signals and identifies predefined movement patterns.
 
-The mobility-chair prototype demonstrates how processed input can be translated into mobility-control instructions.
+**Role:** Embedded processing and command generation.
 
-- Alternative human-machine interaction.
-- Sensor-based command generation.
-- Assistive mobility demonstration.
+### 4. Prototype Mobility Chair
+
+Recognised patterns are mapped to corresponding mobility commands for demonstration on a prototype chair.
+
+**Role:** Demonstration of assistive mobility control.
 
 ---
 
-# ⚙️ 05. SYSTEM ARCHITECTURE
+## 🌐 05. Signal-to-Movement Workflow
+
+<div align="center">
 
 ```mermaid
-sequenceDiagram
-    participant U as User
-    participant S as Wearable Sensors
-    participant E as ESP32
-    participant P as Processing Logic
-    participant W as Mobility Prototype
+flowchart TD
+    A([Start]) --> B["Acquire Muscle Signals"]
+    B --> C["Acquire Motion Data"]
+    C --> D["ESP32 Receives Sensor Inputs"]
+    D --> E["Process Sensor Information"]
+    E --> F["Identify Predefined Pattern"]
+    F --> G{"Recognised Pattern?"}
+    G -->|Yes| H["Map to Mobility Command"]
+    G -->|No| I["No Valid Command"]
+    H --> J["Prototype Chair Response"]
+    I --> B
+    J --> B
+```
 
-    U->>S: Performs available intentional movement
-    S->>E: Sends sensor readings
-    E->>P: Transfers input information
-    P->>P: Evaluates predefined patterns
-    P->>E: Generates corresponding command
-    E->>W: Sends mobility instruction
-    W-->>U: Demonstrates prototype response
+</div>
+
+### The Processing Journey
+
+```text
+MUSCLE ACTIVITY + ARM MOVEMENT
+              │
+              ▼
+       SENSOR ACQUISITION
+              │
+              ▼
+         ESP32 INPUT
+              │
+              ▼
+       SIGNAL PROCESSING
+              │
+              ▼
+     PATTERN IDENTIFICATION
+              │
+              ▼
+       COMMAND MAPPING
+              │
+              ▼
+     MOBILITY PROTOTYPE
 ```
 
 ---
 
-# 🧩 06. HARDWARE COMPONENTS
+## 🔄 06. Sensor Fusion Concept
 
-| Component                        | Purpose                        |
-| -------------------------------- | ------------------------------ |
-| ESP32                            | Embedded controller            |
-| MyoWare 2.0                      | Muscle activity sensing        |
-| MPU6050                          | Motion and orientation sensing |
-| Mobility chair prototype         | Mobility-control demonstration |
-| Supporting electronic components | Circuit integration            |
+The prototype explores two complementary sources of information.
 
----
+<div align="center">
 
-# ❤️ 07. THE HUMAN IMPACT
+```mermaid
+flowchart LR
+    A["MyoWare 2.0<br/>Muscle Activity"] --> C["ESP32"]
+    B["MPU6050<br/>Motion and Orientation"] --> C
+    C --> D["Combined Sensor Information"]
+    D --> E["Predefined Pattern Recognition"]
+    E --> F["Mobility Command"]
+    
+    style A fill:#164E63,color:#fff
+    style B fill:#312E81,color:#fff
+    style C fill:#075985,color:#fff
+    style F fill:#065F46,color:#fff
+```
 
+</div>
 
+- **sEMG:** Provides information about muscle activation.
+- **IMU:** Provides information about physical movement and orientation.
+- **ESP32:** Brings the sensor inputs together for processing.
 
-Spinal Neural Link explores potential applications in:
-
-- **Paralysis support:** Alternative interaction methods for individuals with limited voluntary movement.
-- **Assistive mobility:** Exploring sensor-based wheelchair-control interfaces.
-- **Human-machine interaction:** Connecting biological signals with electronic systems.
-- **Accessible engineering:** Designing technology around individual physical capabilities.
-
-The system's suitability depends on the individual's remaining muscle activity, movement abilities and sensor configuration.
-
----
-
-# 🏆 08. ACHIEVEMENTS
-
-
-
-### 🥈 Second Place — TechnoInnovate
-
-**Prize Money: ₹3,000**
-
-Recognition for the development and presentation of the Spinal Neural Link project.
+Combining these inputs can provide a richer basis for recognising predefined control patterns.
 
 ---
 
-# 🚀 09. FUTURE POSSIBILITIES
+## 🧩 07. Hardware Components
 
-Our future development goals include:
-
-- Improving muscle activity detection.
-- Enhancing signal filtering and input interpretation.
-- Exploring additional control patterns.
-- Improving wearable comfort and sensor placement.
-- Introducing emergency-stop and command-validation mechanisms.
-- Exploring alternative interfaces for individuals with little or no detectable muscle activity.
-- Conducting structured usability and safety testing.
-
----
-
-# 🌍 10. ENGINEERING WITH RESPONSIBILITY
-
-Spinal Neural Link is an experimental assistive-technology prototype.
-
-It does not restore damaged spinal nerves, reverse paralysis or provide medical treatment. sEMG-based control requires detectable muscle activity, and suitability for individuals with complete paralysis has not been established.
-
-The prototype is not a clinically validated or certified mobility device. Real-world application would require extensive safety engineering, clinical evaluation and supervised testing.
+| Component | Purpose |
+|---|---|
+| ESP32 | Main microcontroller |
+| MyoWare 2.0 | Surface muscle activity sensing |
+| MPU6050 | Motion and orientation sensing |
+| Wearable Armband | Sensor mounting |
+| Prototype Mobility Chair | Mobility-control demonstration |
+| Supporting Circuitry | Electrical connections and integration |
 
 ---
 
-# 💡 11. OUR PHILOSOPHY
+## 🏆 08. Achievement
 
+<div align="center">
 
+<img src="https://img.shields.io/badge/TECHNOINNOVATE-2nd%20PLACE-FFD700?style=for-the-badge&logo=medal&logoColor=black"/>
 
-### SPINAL NEURAL LINK
+# 🥈 SECOND PLACE
 
-**Connecting Human Intent. Exploring New Possibilities.**
+### TechnoInnovate
 
+**Prize: ₹3,000**
 
+An assistive-technology prototype developed around wearable sensing and mobility control.
+
+</div>
 
 ---
 
-\<p align="center">   Built with a vision for more accessible assistive mobility. \</p>
+## 🌍 09. Potential Impact
+
+Spinal Neural Link explores how wearable technology could support more intuitive interactions with mobility devices.
+
+Potential areas of application include:
+
+- Assistive mobility interfaces.
+- Alternative control systems for individuals with limited movement.
+- Wearable human-machine interaction.
+- Research into muscle-signal-based interfaces.
+- Accessible embedded-system applications.
+
+*This is an educational prototype, not a certified medical device. It does not establish clinical effectiveness or guarantee safe mobility control for people with paralysis.*
+
+---
+
+## 🚀 10. Future Enhancements
+
+- More predefined movement commands.
+- Improved signal filtering and calibration.
+- Better wearable comfort and portability.
+- More robust pattern recognition.
+- Feedback mechanisms for the user.
+- Emergency stop and independent safety controls.
+- Further testing across different users and movement conditions.
+
+---
+
+## 🛠️ 11. Technology Stack
+
+<div align="center">
+
+![C++](https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white)
+![ESP32](https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white)
+![Embedded Systems](https://img.shields.io/badge/Embedded_Systems-14213D?style=flat-square)
+![sEMG](https://img.shields.io/badge/sEMG-Sensor-087E8B?style=flat-square)
+![MPU6050](https://img.shields.io/badge/MPU6050-IMU-6A4C93?style=flat-square)
+
+</div>
+
+---
+
+## 📁 12. Repository Structure
+
+```text
+Spinal-Neural-Link/
+│
+├── README.md
+│
+├── images/
+│   ├── project-overview.jpg
+│   ├── wearable-armband.jpg
+│   ├── hardware-setup.jpg
+│   └── prototype-chair.jpg
+│
+├── diagrams/
+│   ├── system-architecture.png
+│   └── signal-workflow.png
+│
+└── src/
+    └── [Add actual project source files]
+```
+
+*Update this structure to match the files actually uploaded to the repository.*
+
+---
+
+## 💡 13. What This Project Represents
+
+Spinal Neural Link represents an exploration of the connection between human movement, wearable sensors and embedded systems.
+
+It brings together:
+
+- Biomedical sensing concepts.
+- Embedded-system development.
+- Sensor integration.
+- Pattern recognition.
+- Assistive technology.
+
+**The goal is not just to build a device. It is to explore a different way for people to interact with technology.**
+
+---
+
+## 👩‍💻 Author
+
+**Hansika B. M**
+
+Second-Year B.E. Computer Science and Engineering  
+Mepco Schlenk Engineering College
+
+[![GitHub](https://img.shields.io/badge/GitHub-Hansikamanikandan-181717?style=for-the-badge&logo=github)](https://github.com/Hansikamanikandan)
+
+*Beyond syntax. Focused on systems, solutions, and scale.*
+
+---
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:00E5FF,45:123B69,100:050B1F&height=150&section=footer&animation=fadeIn" width="100%"/>
+
+### 🧠 SENSE THE SIGNAL. RECOGNISE THE INTENT. ENABLE MOVEMENT.
+
+**Built with curiosity. Designed around accessibility.**
+
+</div>
